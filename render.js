@@ -53,6 +53,28 @@ export function drawTile(ctx, x, y, type, mine, TILE, now) {
     return;
   }
 
+  // Type 4: Ancient Puzzle Rune Shrine embedded in the mine
+  if (type === 4) {
+    const pulse = 0.65 + 0.35 * Math.sin(now * 0.007);
+    ctx.fillStyle = '#161124';
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = '#2e2445';
+    ctx.fillRect(px + 5, py + 5, TILE - 10, TILE - 10);
+    ctx.strokeStyle = `rgba(192, 132, 252, ${pulse})`;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(px + 5, py + 5, TILE - 10, TILE - 10);
+    ctx.fillStyle = `rgba(56, 189, 248, ${0.22 + pulse * 0.25})`;
+    ctx.beginPath();
+    ctx.arc(px + TILE / 2, py + TILE / 2, TILE * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    drawCrystal(ctx, px + TILE / 2, py + TILE / 2, TILE * 0.22, '#c084fc');
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('?', px + TILE / 2, py + TILE / 2 + 5);
+    return;
+  }
+
   ctx.fillStyle = type === 3 ? '#1e1b29' : mine.rock;
   ctx.fillRect(px, py, TILE, TILE);
   ctx.fillStyle = type === 3 ? 'rgba(251,191,36,0.35)' : 'rgba(255,255,255,0.09)';
