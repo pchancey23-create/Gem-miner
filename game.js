@@ -59,13 +59,45 @@ function updateHud() {
 }
 
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-document.querySelectorAll('.pad-btn').forEach((btn) => {
-  const dir = btn.dataset.dir;
-  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); heldDir = dir; facing = dir; });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => {
-    btn.addEventListener(ev, () => { if (heldDir === dir) heldDir = null; });
-  });
+const joyBase = document.getElementById('joy-base');
+const joyKnob = document.getElementById('joy-knob');
+let joyPointer = null;
+
+function updateJoy(e) {
+  const rect = joyBase.getBoundingClientRect();
+  let dx = e.clientX - (rect.left + rect.width / 2);
+  let dy = e.clientY - (rect.top + rect.height / 2);
+  const dist = Math.hypot(dx, dy);
+  const maxR = 36;
+  if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+  if (dist < 10) {
+    heldDir = null;
+  } else {
+    heldDir = Math.abs(dx) > Math.abs(dy)
+      ? (dx > 0 ? 'right' : 'left')
+      : (dy > 0 ? 'down' : 'up');
+    facing = heldDir;
+  }
+}
+
+function resetJoy() {
+  joyPointer = null;
+  heldDir = null;
+  joyKnob.style.transform = 'translate(0px, 0px)';
+}
+
+joyBase.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  joyPointer = e.pointerId;
+  joyBase.setPointerCapture(e.pointerId);
+  updateJoy(e);
 });
+joyBase.addEventListener('pointermove', (e) => { if (e.pointerId === joyPointer) updateJoy(e); });
+joyBase.addEventListener('pointerup', (e) => { if (e.pointerId === joyPointer) resetJoy(); });
+joyBase.addEventListener('pointercancel', (e) => { if (e.pointerId === joyPointer) resetJoy(); });
+
 
 document.getElementById('new-floor').addEventListener('click', generateFloor);
 
