@@ -3,11 +3,29 @@ function hash(x, y) {
 }
 
 function pickColor(lvl) {
-  if (lvl >= 4) return '#38bdf8'; // diamond
-  if (lvl === 3) return '#10b981'; // emerald
-  if (lvl === 2) return '#fbbf24'; // gold
-  if (lvl === 1) return '#d97742'; // copper
-  return '#cbd5e1'; // iron
+  if (lvl >= 4) return '#38bdf8';
+  if (lvl === 3) return '#10b981';
+  if (lvl === 2) return '#fbbf24';
+  if (lvl === 1) return '#d97742';
+  return '#cbd5e1';
+}
+
+function drawCrystal(ctx, cx, cy, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r * 0.72, cy);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - r * 0.72, cy);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r * 0.78);
+  ctx.lineTo(cx + r * 0.3, cy - r * 0.12);
+  ctx.lineTo(cx - r * 0.22, cy - r * 0.12);
+  ctx.closePath();
+  ctx.fill();
 }
 
 export function drawTile(ctx, x, y, type, mine, TILE, now) {
@@ -15,161 +33,219 @@ export function drawTile(ctx, x, y, type, mine, TILE, now) {
   const h = hash(x, y);
 
   if (type === 0) {
-    // Cavern floor + wooden mine-shaft planks in spawn room
     const inShaft = x >= 11 && x <= 13 && y >= 11 && y <= 13;
     ctx.fillStyle = inShaft ? '#261d16' : '#141720';
     ctx.fillRect(px, py, TILE, TILE);
-
     if (inShaft) {
-      ctx.fillStyle = '#382a1f';
-      ctx.fillRect(px + 2, py + 4, TILE - 4, 6);
-      ctx.fillRect(px + 2, py + 16, TILE - 4, 6);
-      ctx.fillRect(px + 2, py + 28, TILE - 4, 6);
+      ctx.fillStyle = '#3b2c20';
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(px + 2, py + 4 + i * (TILE / 4), TILE - 4, TILE * 0.16);
+      }
+      ctx.fillStyle = '#1f1711';
+      ctx.fillRect(px + 6, py + 4, 3, TILE - 8);
+      ctx.fillRect(px + TILE - 9, py + 4, 3, TILE - 8);
     } else {
-      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)';
       ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
       if (h % 3 === 0) {
         ctx.fillStyle = 'rgba(255,255,255,0.06)';
-        ctx.fillRect(px + 6 + (h % 20), py + 8 + ((h >> 3) % 18), 4, 3);
+        ctx.fillRect(px + 8 + (h % (TILE - 20)), py + 8 + ((h >> 3) % (TILE - 20)), 6, 4);
       }
     }
     return;
   }
 
-  // Textured beveled rock block
-  ctx.fillStyle = mine.rock;
+  // Beveled rock base
+  ctx.fillStyle = type === 3 ? '#1e1b29' : mine.rock;
   ctx.fillRect(px, py, TILE, TILE);
-  ctx.fillStyle = 'rgba(255,255,255,0.09)';
-  ctx.fillRect(px, py, TILE, 3);
-  ctx.fillRect(px, py, 3, TILE);
-  ctx.fillStyle = 'rgba(0,0,0,0.38)';
-  ctx.fillRect(px, py + TILE - 3, TILE, 3);
-  ctx.fillRect(px + TILE - 3, py, 3, TILE);
+  ctx.fillStyle = type === 3 ? 'rgba(251,191,36,0.35)' : 'rgba(255,255,255,0.09)';
+  ctx.fillRect(px, py, TILE, 4);
+  ctx.fillRect(px, py, 4, TILE);
+  ctx.fillStyle = 'rgba(0,0,0,0.42)';
+  ctx.fillRect(px, py + TILE - 4, TILE, 4);
+  ctx.fillRect(px + TILE - 4, py, 4, TILE);
 
   // Stone grain facets
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
-  ctx.fillRect(px + 6 + (h % 12), py + 7 + ((h >> 2) % 10), 10, 6);
+  ctx.fillRect(px + 8 + (h % 16), py + 10 + ((h >> 2) % 14), 16, 9);
   ctx.fillStyle = 'rgba(255,255,255,0.05)';
-  ctx.fillRect(px + 14 + (h % 8), py + 20 + ((h >> 4) % 6), 8, 5);
+  ctx.fillRect(px + 22 + (h % 12), py + 32 + ((h >> 4) % 10), 13, 8);
 
-  // Pulsing faceted gem vein clusters
   if (type === 2) {
     const pulse = 0.78 + 0.22 * Math.sin(now * 0.005 + x + y);
     ctx.save();
     ctx.globalAlpha = pulse;
-    const drawCrystal = (cx, cy, r) => {
-      ctx.fillStyle = mine.vein;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r);
-      ctx.lineTo(cx + r * 0.75, cy);
-      ctx.lineTo(cx, cy + r);
-      ctx.lineTo(cx - r * 0.75, cy);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.75)';
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r * 0.75);
-      ctx.lineTo(cx + r * 0.28, cy - r * 0.15);
-      ctx.lineTo(cx - r * 0.2, cy - r * 0.15);
-      ctx.closePath();
-      ctx.fill();
-    };
-    drawCrystal(px + 13, py + 15, 7);
-    drawCrystal(px + 25, py + 24, 6);
-    drawCrystal(px + 25, py + 11, 4);
+    drawCrystal(ctx, px + TILE * 0.34, py + TILE * 0.38, TILE * 0.18, mine.vein);
+    drawCrystal(ctx, px + TILE * 0.68, py + TILE * 0.64, TILE * 0.16, mine.vein);
+    drawCrystal(ctx, px + TILE * 0.68, py + TILE * 0.28, TILE * 0.11, mine.vein);
+    ctx.restore();
+  } else if (type === 3) {
+    // Motherlode / Jackpot high-gem boulder
+    const pulse = 0.72 + 0.28 * Math.sin(now * 0.008 + x * 2 + y);
+    ctx.save();
+    ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(px + 3, py + 3, TILE - 6, TILE - 6);
+    drawCrystal(ctx, px + TILE * 0.5,  py + TILE * 0.5,  TILE * 0.28, '#fbbf24');
+    drawCrystal(ctx, px + TILE * 0.28, py + TILE * 0.36, TILE * 0.17, mine.vein);
+    drawCrystal(ctx, px + TILE * 0.74, py + TILE * 0.38, TILE * 0.16, mine.vein);
+    drawCrystal(ctx, px + TILE * 0.32, py + TILE * 0.72, TILE * 0.15, '#fde68a');
+    drawCrystal(ctx, px + TILE * 0.72, py + TILE * 0.72, TILE * 0.15, '#fde68a');
+    // Sparkle star
+    ctx.fillStyle = `rgba(255,255,255,${pulse})`;
+    ctx.fillRect(px + TILE * 0.5 - 1.5, py + TILE * 0.18, 3, 9);
+    ctx.fillRect(px + TILE * 0.5 - 4.5, py + TILE * 0.18 + 3, 9, 3);
     ctx.restore();
   }
 }
 
 export function drawCracks(ctx, tx, ty, pct, TILE) {
   const cx = tx * TILE + TILE / 2, cy = ty * TILE + TILE / 2;
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
-  ctx.lineWidth = 2;
+  const s = TILE / 38;
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  if (pct > 0.1) { ctx.moveTo(cx, cy); ctx.lineTo(cx - 8, cy - 6); ctx.lineTo(cx - 13, cy - 2); }
-  if (pct > 0.35) { ctx.moveTo(cx, cy); ctx.lineTo(cx + 9, cy - 7); ctx.lineTo(cx + 14, cy - 11); }
-  if (pct > 0.6) { ctx.moveTo(cx, cy); ctx.lineTo(cx + 6, cy + 9); ctx.lineTo(cx + 12, cy + 13); }
-  if (pct > 0.8) { ctx.moveTo(cx, cy); ctx.lineTo(cx - 7, cy + 10); }
+  if (pct > 0.1)  { ctx.moveTo(cx, cy); ctx.lineTo(cx - 8 * s, cy - 6 * s); ctx.lineTo(cx - 14 * s, cy - 2 * s); }
+  if (pct > 0.35) { ctx.moveTo(cx, cy); ctx.lineTo(cx + 9 * s, cy - 7 * s); ctx.lineTo(cx + 15 * s, cy - 11 * s); }
+  if (pct > 0.6)  { ctx.moveTo(cx, cy); ctx.lineTo(cx + 6 * s, cy + 9 * s); ctx.lineTo(cx + 13 * s, cy + 14 * s); }
+  if (pct > 0.8)  { ctx.moveTo(cx, cy); ctx.lineTo(cx - 8 * s, cy + 11 * s); }
   ctx.stroke();
 
-  // Slim progress bar
-  ctx.fillStyle = 'rgba(0,0,0,0.75)';
-  ctx.fillRect(tx * TILE + 4, ty * TILE + TILE - 8, TILE - 8, 5);
+  ctx.fillStyle = 'rgba(0,0,0,0.8)';
+  ctx.fillRect(tx * TILE + 6, ty * TILE + TILE - 11, TILE - 12, 7);
   ctx.fillStyle = '#00ff88';
-  ctx.fillRect(tx * TILE + 5, ty * TILE + TILE - 7, (TILE - 10) * pct, 3);
+  ctx.fillRect(tx * TILE + 7, ty * TILE + TILE - 10, (TILE - 14) * pct, 5);
 }
 
 export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
   const cx = px + TILE / 2, cy = py + TILE / 2;
-  const bob = Math.sin(stepPhase) * 2;
+  const s = TILE / 60;
+  const bob = Math.sin(stepPhase) * 2.8;
 
   ctx.save();
   ctx.translate(cx, cy);
+  ctx.scale(s, s);
 
-  // Soft shadow
+  // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
-  ctx.ellipse(0, 12, 11, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 21, 16, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Boots (animated walk + gold trim at Lv 2+)
-  ctx.fillStyle = upgrades.boots >= 2 ? '#d97706' : '#3f2e21';
-  ctx.fillRect(-7, 7 + bob, 5, 6);
-  ctx.fillRect(2, 7 - bob, 5, 6);
+  // Boots with soles & upgrade trim
+  const bootMain = upgrades.boots >= 3 ? '#f59e0b' : upgrades.boots >= 1 ? '#7c4a24' : '#4a3525';
+  const drawBoot = (bx, by) => {
+    ctx.fillStyle = bootMain;
+    ctx.fillRect(bx, by, 9, 9);
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(bx - 1, by + 7, 11, 3);
+    if (upgrades.boots >= 2) {
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(bx + 1, by + 1, 7, 2);
+    }
+  };
+  drawBoot(-11, 11 + bob);
+  drawBoot(2, 11 - bob);
 
-  // Overalls / body
-  ctx.fillStyle = '#2563eb';
-  ctx.fillRect(-7, -2, 14, 10);
+  // Flannel shirt sleeves
+  ctx.fillStyle = '#b91c1c';
+  ctx.fillRect(-15, -3, 6, 11);
+  ctx.fillRect(9, -3, 6, 11);
+  // Gloves
+  ctx.fillStyle = '#52525b';
+  ctx.fillRect(-15, 6, 6, 4);
+  ctx.fillRect(9, 6, 6, 4);
+
+  // Denim overalls & straps
   ctx.fillStyle = '#1d4ed8';
-  ctx.fillRect(-7, 4, 14, 4);
+  ctx.fillRect(-10, -4, 20, 16);
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(-10, -4, 5, 6);
+  ctx.fillRect(5, -4, 5, 6);
+  ctx.fillStyle = '#fbbf24'; // brass buttons
+  ctx.fillRect(-8, 0, 2, 2);
+  ctx.fillRect(6, 0, 2, 2);
+
+  // Leather tool belt + gold pouch
+  ctx.fillStyle = '#451a03';
+  ctx.fillRect(-11, 7, 22, 4);
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(-2, 7, 4, 4);
+  ctx.fillStyle = '#92400e';
+  ctx.fillRect(-10, 8, 5, 5);
+
+  // Backpack when facing away
+  if (dir === 'up') {
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-9, -4, 18, 13);
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-9, -4, 18, 13);
+  }
 
   // Head
   ctx.fillStyle = '#f3c69f';
   ctx.beginPath();
-  ctx.arc(0, -6, 6.5, 0, Math.PI * 2);
+  ctx.arc(0, -11, 9.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Eyes (when not facing up)
+  // Face details (eyes + miner beard)
   if (dir !== 'up') {
-    const ex = dir === 'left' ? -3 : dir === 'right' ? 3 : 0;
+    const ex = dir === 'left' ? -3.5 : dir === 'right' ? 3.5 : 0;
+    // Beard
+    ctx.fillStyle = '#5c3a21';
+    ctx.beginPath();
+    ctx.arc(ex * 0.4, -7, 7.5, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.fill();
+    // Eyes
     ctx.fillStyle = '#111';
-    ctx.fillRect(ex - 2.5, -6, 2, 2);
-    ctx.fillRect(ex + 1, -6, 2, 2);
+    ctx.fillRect(ex - 4, -12, 2.5, 3);
+    ctx.fillRect(ex + 1.5, -12, 2.5, 3);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(ex - 3.5, -12, 1, 1);
+    ctx.fillRect(ex + 2, -12, 1, 1);
   }
 
-  // Hard hat helmet
-  ctx.fillStyle = upgrades.helmet >= 3 ? '#38bdf8' : '#facc15';
+  // Ribbed hard hat helmet
+  const hatCol = upgrades.helmet >= 3 ? '#38bdf8' : upgrades.helmet >= 1 ? '#fbbf24' : '#eab308';
+  ctx.fillStyle = hatCol;
   ctx.beginPath();
-  ctx.arc(0, -8, 7.5, Math.PI, 0);
+  ctx.arc(0, -14, 11, Math.PI, 0);
   ctx.fill();
-  ctx.fillRect(-9, -9, 18, 3);
+  ctx.fillRect(-13, -15, 26, 4);
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.fillRect(-2, -24, 4, 9);
 
-  // Glowing headlamp aimed in facing direction
-  const lx = dir === 'left' ? -5 : dir === 'right' ? 5 : 0;
-  const ly = dir === 'up' ? -13 : -11;
-  ctx.fillStyle = '#ffffff';
+  // Headlamp housing + bright lens
+  const lx = dir === 'left' ? -7 : dir === 'right' ? 7 : 0;
+  const ly = dir === 'up' ? -21 : -18;
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(lx - 4, ly - 3, 8, 6);
+  ctx.fillStyle = '#fef9c3';
   ctx.beginPath();
-  ctx.arc(lx, ly, 2.6, 0, Math.PI * 2);
+  ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Animated Pickaxe
-  const swing = digPct > 0 ? Math.sin(digPct * Math.PI * 4) * 0.95 : 0;
+  // Detailed animated Pickaxe
+  const swing = digPct > 0 ? Math.sin(digPct * Math.PI * 4) * 1.05 : 0;
   const side = dir === 'left' ? -1 : 1;
   ctx.save();
-  ctx.translate(side * 8, 1);
-  ctx.rotate(side * (-0.4 + swing));
-  ctx.strokeStyle = '#92400e';
-  ctx.lineWidth = 2.5;
+  ctx.translate(side * 13, 3);
+  ctx.rotate(side * (-0.35 + swing));
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.moveTo(0, 6);
-  ctx.lineTo(0, -10);
+  ctx.moveTo(0, 9);
+  ctx.lineTo(0, -16);
   ctx.stroke();
   ctx.strokeStyle = pickColor(upgrades.pick);
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 4.5;
   ctx.beginPath();
-  ctx.moveTo(-6, -8);
-  ctx.quadraticCurveTo(0, -13, 6, -8);
+  ctx.moveTo(-10, -11);
+  ctx.quadraticCurveTo(0, -20, 10, -11);
   ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(-2, -17, 4, 3);
   ctx.restore();
 
   ctx.restore();
@@ -177,13 +253,13 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
 
 export function drawLighting(ctx, width, height, dir, visRadius, TILE) {
   const shift = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] || [0, 0];
-  const cx = width / 2 + shift[0] * TILE * 0.65;
-  const cy = height / 2 + shift[1] * TILE * 0.65;
+  const cx = width / 2 + shift[0] * TILE * 0.55;
+  const cy = height / 2 + shift[1] * TILE * 0.55;
   const rad = visRadius * TILE;
 
-  const grad = ctx.createRadialGradient(cx, cy, rad * 0.35, cx, cy, rad);
-  grad.addColorStop(0, 'rgba(255, 245, 210, 0.06)');
-  grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.25)');
+  const grad = ctx.createRadialGradient(cx, cy, rad * 0.38, cx, cy, rad);
+  grad.addColorStop(0, 'rgba(255, 245, 210, 0.07)');
+  grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.22)');
   grad.addColorStop(1, 'rgba(0, 0, 0, 0.96)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
