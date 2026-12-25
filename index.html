@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>Gem Miner</title>
+    <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0d0f14" />
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
@@ -89,7 +91,10 @@
 
   <script type="module">
     import('./game.js?v=15').catch((err) => {
-      document.getElementById('boost-bar').textContent = 'Error: ' + err.message;
+          if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+          }
+           document.getElementById('boost-bar').textContent = 'Error: ' + err.message;
     });
   </script>
 </body>
