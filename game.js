@@ -3,6 +3,7 @@ import {
   rollGemDrop, sellGem, sellAllGems, buyUpgrade,
   buyOrSelectMine, buyShopItem, activeBoostText
 } from './economy.js?v=1';
+import { drawTile, drawCracks, drawMiner, drawLighting } from './render.js?v=2';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -13,20 +14,34 @@ const panel = document.getElementById('panel');
 
 const GRID = 25, TILE = 38;
 let map = [], player = { x: 12, y: 12 };
+let facing = 'down', stepPhase = 0;
 let heldDir = null, lastMove = 0;
-let digging = null; // { x, y, start, duration }
-const floats = [];
+let digging = null;
+const floats = [], particles = [];
 let activeTab = 'mine';
 
 function generateFloor() {
   map = Array.from({ length: GRID }, () =>
-    Array.from({ length: GRID }, () => (Math.random() < 0.16 ? 2 : 1))
+    Array.from({ length: GRID }, () => (Math.random() < 0.17 ? 2 : 1))
   );
   player = { x: 12, y: 12 };
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) map[player.y + dy][player.x + dx] = 0;
   }
   digging = null;
+  particles.length = 0;
+}
+
+function spawnParticles(tx, ty, color) {
+  const cx = tx * TILE + TILE / 2, cy = ty * TILE + TILE / 2;
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 0.8 + Math.random() * 2.4;
+    particles.push({
+      x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.8,
+      color, size: 2 + Math.random() * 3, life: 22 + Math.random() * 12
+    });
+  }
 }
 
 function resize() {
@@ -43,11 +58,10 @@ function updateHud() {
   boostBar.textContent = activeBoostText();
 }
 
-// D-pad input
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 document.querySelectorAll('.pad-btn').forEach((btn) => {
   const dir = btn.dataset.dir;
-  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); heldDir = dir; });
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); heldDir = dir; facing = dir; });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => {
     btn.addEventListener(ev, () => { if (heldDir === dir) heldDir = null; });
   });
@@ -55,7 +69,6 @@ document.querySelectorAll('.pad-btn').forEach((btn) => {
 
 document.getElementById('new-floor').addEventListener('click', generateFloor);
 
-// Tabs & panels
 document.querySelectorAll('.tab').forEach((btn) => {
   btn.addEventListener('click', () => {
     activeTab = btn.dataset.tab;
@@ -89,7 +102,7 @@ function renderPanel() {
 
   if (activeTab === 'bag') {
     const totalGold = Object.keys(GEMS).reduce((s, q) => s + Math.floor(state.gems[q] / GEMS[q].rate), 0);
-    addCard('Sell All Gems', `Convert all eligible gems into Gold`, `Sell (+${totalGold}g)`, totalGold === 0, () => {
+    addCard('Sell All Gems', 'Convert all eligible gems into Gold', `Sell (+${totalGold}g)`, totalGold === 0, () => {
       sellAllGems(); renderPanel();
     });
     Object.entries(GEMS).forEach(([q, info]) => {
@@ -104,14 +117,12 @@ function renderPanel() {
       );
     });
   } else if (activeTab === 'upgrades') {
-    const defs = [
-      ['pick',   'Pickaxe', 'Faster mining speed'],
-      ['boots',  'Boots',   'Faster movement speed'],
-      ['helmet', 'Helmet',  'Wider underground visibility']
-    ];
-    defs.forEach(([key, name, desc]) => {
-      const lvl = state.upgrades[key];
-      const cost = upgradeCost(key);
+    [
+      ['pick', 'Pickaxe', 'Faster mining speed & better pick'],
+      ['boots', 'Boots', 'Faster movement speed'],
+      ['helmet', 'Helmet', 'Brighter headlamp & visibility']
+    ].forEach(([key, name, desc]) => {
+      const lvl = state.upgrades[key], cost = upgradeCost(key);
       addCard(`${name} (Lv ${lvl})`, desc, `${cost.toLocaleString()}g`, state.gold < cost, () => {
         buyUpgrade(key); renderPanel();
       });
@@ -142,19 +153,20 @@ function renderPanel() {
   }
 }
 
-// Game loop
 function loop(now) {
   updateHud();
   const stats = getStats();
+  const mine = MINES[state.currentMine];
 
   if (activeTab === 'mine' && heldDir) {
+    facing = heldDir;
     const [dx, dy] = DIRS[heldDir];
     const tx = player.x + dx, ty = player.y + dy;
     if (tx >= 0 && tx < GRID && ty >= 0 && ty < GRID) {
       if (map[ty][tx] === 0) {
         digging = null;
         if (now - lastMove >= stats.moveDelayMs) {
-          player.x = tx; player.y = ty; lastMove = now;
+          player.x = tx; player.y = ty; lastMove = now; stepPhase += 1.4;
         }
       } else {
         if (!digging || digging.x !== tx || digging.y !== ty) {
@@ -163,6 +175,7 @@ function loop(now) {
           const isVein = map[ty][tx] === 2;
           map[ty][tx] = 0;
           const drop = rollGemDrop(isVein);
+          spawnParticles(tx, ty, isVein ? mine.vein : '#7a8294');
           floats.push({
             x: tx * TILE + TILE / 2, y: ty * TILE,
             text: `+${drop.qty} ${GEMS[drop.quality].name}`,
@@ -176,8 +189,6 @@ function loop(now) {
     digging = null;
   }
 
-  // Draw mine
-  const mine = MINES[state.currentMine];
   ctx.fillStyle = '#090b0f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -189,39 +200,28 @@ function loop(now) {
 
   for (let y = 0; y < GRID; y++) {
     for (let x = 0; x < GRID; x++) {
-      const t = map[y][x];
-      const px = x * TILE, py = y * TILE;
-      if (t === 0) {
-        ctx.fillStyle = '#151821';
-        ctx.fillRect(px, py, TILE - 1, TILE - 1);
-      } else {
-        ctx.fillStyle = mine.rock;
-        ctx.fillRect(px, py, TILE - 1, TILE - 1);
-        if (t === 2) {
-          ctx.fillStyle = mine.vein;
-          ctx.fillRect(px + 10, py + 10, 8, 8);
-          ctx.fillRect(px + 22, py + 20, 7, 7);
-        }
-      }
+      drawTile(ctx, x, y, map[y][x], mine, TILE, now);
     }
   }
 
-  // Dig progress bar
+  let digPct = 0;
   if (digging) {
-    const pct = Math.min(1, (now - digging.start) / digging.duration);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(digging.x * TILE + 4, digging.y * TILE + 15, TILE - 8, 7);
-    ctx.fillStyle = '#00ff88';
-    ctx.fillRect(digging.x * TILE + 5, digging.y * TILE + 16, (TILE - 10) * pct, 5);
+    digPct = Math.min(1, (now - digging.start) / digging.duration);
+    drawCracks(ctx, digging.x, digging.y, digPct, TILE);
   }
 
-  // Player
-  ctx.fillStyle = '#ffd166';
-  ctx.beginPath();
-  ctx.arc(player.x * TILE + TILE / 2, player.y * TILE + TILE / 2, TILE * 0.34, 0, Math.PI * 2);
-  ctx.fill();
+  drawMiner(ctx, player.x * TILE, player.y * TILE, facing, stepPhase, digPct, state.upgrades, TILE);
 
-  // Floating gem text
+  // Shatter particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+    p.x += p.vx; p.y += p.vy; p.vy += 0.1;
+    if (--p.life <= 0) particles.splice(i, 1);
+  }
+
+  // Floating gem drops
   ctx.font = 'bold 12px system-ui';
   ctx.textAlign = 'center';
   for (let i = floats.length - 1; i >= 0; i--) {
@@ -233,15 +233,7 @@ function loop(now) {
   }
   ctx.restore();
 
-  // Helmet visibility fog-of-war
-  const cx = canvas.width / 2, cy = canvas.height / 2;
-  const rad = stats.visRadius * TILE;
-  const grad = ctx.createRadialGradient(cx, cy, rad * 0.4, cx, cy, rad);
-  grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  grad.addColorStop(1, 'rgba(0, 0, 0, 0.96)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+  drawLighting(ctx, canvas.width, canvas.height, facing, stats.visRadius, TILE);
   requestAnimationFrame(loop);
 }
 
