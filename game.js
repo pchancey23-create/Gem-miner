@@ -27,8 +27,6 @@ function generateFloor() {
       return r < 0.035 ? 3 : r < 0.20 ? 2 : 1;
     })
   );
-    Array.from({ length: GRID }, () => (Math.random() < 0.17 ? 2 : 1))
-  );
   player = { x: 12, y: 12 };
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) map[player.y + dy][player.x + dx] = 0;
