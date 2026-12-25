@@ -180,6 +180,12 @@ function renderPanel() {
     SHOP_ITEMS.forEach((item) => {
       addCard(item.name, item.desc, item.price, false, async () => { await buyShopItem(item); renderPanel(); });
     });
+        addCard('Reset Progress', 'Start over from 0 Gold & Coal Mine', 'Reset', false, () => {
+      if (confirm('Erase all Gem Miner progress and start over?')) {
+        localStorage.removeItem('gem_miner_save_v1');
+        location.reload();
+      }
+    });
   }
 }
 
