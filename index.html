@@ -69,6 +69,7 @@
 <body>
   <div id="hud">
     <span id="mine-label">Coal Mine</span>
+    <span id="hp-label" style="color:#ff6b6b">HP 50/50</span>
     <span class="gold" id="gold-label">0 Gold</span>
   </div>
   <div id="boost-bar">Move with D-pad to dig rocks</div>
@@ -88,7 +89,7 @@
   </div>
 
   <script type="module">
-    import('./game.js?v=10').catch((err) => {
+    import('./game.js?v=11').catch((err) => {
       document.getElementById('boost-bar').textContent = 'Error: ' + err.message;
     });
   </script>
