@@ -2,8 +2,8 @@ import {
   GEMS, MINES, SHOP_ITEMS, state, upgradeCost, getStats,
   rollGemDrop, sellGem, sellAllGems, buyUpgrade,
   buyOrSelectMine, buyShopItem, activeBoostText
-} from './economy.js?v=2';
-import { drawTile, drawCracks, drawMiner, drawLighting } from './render.js?v=2';
+} from './economy.js?v=4';
+import { drawTile, drawCracks, drawMiner, drawLighting } from './render.js?v=3';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -12,7 +12,7 @@ const hudGold = document.getElementById('gold-label');
 const boostBar = document.getElementById('boost-bar');
 const panel = document.getElementById('panel');
 
-const GRID = 25, TILE = 38;
+const GRID = 25, TILE = 62;
 let map = [], player = { x: 12, y: 12 };
 let facing = 'down', stepPhase = 0;
 let heldDir = null, lastMove = 0;
@@ -22,6 +22,11 @@ let activeTab = 'mine';
 
 function generateFloor() {
   map = Array.from({ length: GRID }, () =>
+    Array.from({ length: GRID }, () => {
+      const r = Math.random();
+      return r < 0.035 ? 3 : r < 0.20 ? 2 : 1;
+    })
+  );
     Array.from({ length: GRID }, () => (Math.random() < 0.17 ? 2 : 1))
   );
   player = { x: 12, y: 12 };
@@ -204,16 +209,18 @@ function loop(now) {
         }
       } else {
         if (!digging || digging.x !== tx || digging.y !== ty) {
-          digging = { x: tx, y: ty, start: now, duration: stats.mineTimeMs };
+          const mult = map[ty][tx] === 3 ? 2.5 : 1;
+          digging = { x: tx, y: ty, start: now, duration: stats.mineTimeMs * mult };
         } else if (now - digging.start >= digging.duration) {
-          const isVein = map[ty][tx] === 2;
+          const tileType = map[ty][tx];
           map[ty][tx] = 0;
-          const drop = rollGemDrop(isVein);
-          spawnParticles(tx, ty, isVein ? mine.vein : '#7a8294');
+          const drop = rollGemDrop(tileType);
+          spawnParticles(tx, ty, tileType === 3 ? '#fbbf24' : tileType === 2 ? mine.vein : '#7a8294');
+          if (tileType === 3) spawnParticles(tx, ty, mine.vein);
           floats.push({
             x: tx * TILE + TILE / 2, y: ty * TILE,
-            text: `+${drop.qty} ${GEMS[drop.quality].name}`,
-            color: GEMS[drop.quality].color, life: 45
+            text: `${drop.jackpot ? 'JACKPOT! ' : ''}+${drop.qty} ${GEMS[drop.quality].name}`,
+            color: drop.jackpot ? '#fbbf24' : GEMS[drop.quality].color, life: drop.jackpot ? 65 : 45
           });
           digging = null;
         }
