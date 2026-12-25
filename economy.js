@@ -70,22 +70,25 @@ export function getStats() {
   };
 }
 
-export function rollGemDrop(isVein) {
+export function rollGemDrop(tileType) {
   const mine = MINES[state.currentMine];
   const keys = Object.keys(GEMS);
   const total = mine.weights.reduce((a, b) => a + b, 0);
   let r = Math.random() * total;
-  let chosen = keys[0];
+  let idx = 0;
   for (let i = 0; i < keys.length; i++) {
     r -= mine.weights[i];
-    if (r <= 0) { chosen = keys[i]; break; }
+    if (r <= 0) { idx = i; break; }
   }
+  // Motherlode stone (type 3) bumps gem quality up 1 tier + gives 8x gems
+  if (tileType === 3 && idx < keys.length - 1) idx++;
+  const chosen = keys[idx];
   const [minY, maxY] = mine.yield;
-  const mult = isVein ? 2 : 1;
+  const mult = tileType === 3 ? 8 : tileType === 2 ? 2 : 1;
   const qty = Math.floor((minY + Math.random() * (maxY - minY)) * mult);
   state.gems[chosen] += qty;
   saveState();
-  return { quality: chosen, qty };
+  return { quality: chosen, qty, jackpot: tileType === 3 };
 }
 
 export function sellGem(q) {
