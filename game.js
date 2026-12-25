@@ -61,12 +61,11 @@ function updateHud() {
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const joyBase = document.getElementById('joy-base');
 const joyKnob = document.getElementById('joy-knob');
-let joyPointer = null;
 
-function updateJoy(e) {
+function moveJoy(clientX, clientY) {
   const rect = joyBase.getBoundingClientRect();
-  let dx = e.clientX - (rect.left + rect.width / 2);
-  let dy = e.clientY - (rect.top + rect.height / 2);
+  let dx = clientX - (rect.left + rect.width / 2);
+  let dy = clientY - (rect.top + rect.height / 2);
   const dist = Math.hypot(dx, dy);
   const maxR = 36;
   if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
@@ -83,20 +82,23 @@ function updateJoy(e) {
 }
 
 function resetJoy() {
-  joyPointer = null;
   heldDir = null;
   joyKnob.style.transform = 'translate(0px, 0px)';
 }
 
-joyBase.addEventListener('pointerdown', (e) => {
+joyBase.addEventListener('touchstart', (e) => {
   e.preventDefault();
-  joyPointer = e.pointerId;
-  joyBase.setPointerCapture(e.pointerId);
-  updateJoy(e);
-});
-joyBase.addEventListener('pointermove', (e) => { if (e.pointerId === joyPointer) updateJoy(e); });
-joyBase.addEventListener('pointerup', (e) => { if (e.pointerId === joyPointer) resetJoy(); });
-joyBase.addEventListener('pointercancel', (e) => { if (e.pointerId === joyPointer) resetJoy(); });
+  moveJoy(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+
+joyBase.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  moveJoy(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+
+joyBase.addEventListener('touchend', resetJoy);
+joyBase.addEventListener('touchcancel', resetJoy);
+
 
 
 document.getElementById('new-floor').addEventListener('click', generateFloor);
