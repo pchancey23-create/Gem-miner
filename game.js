@@ -1,9 +1,10 @@
 import {
   GEMS, MINES, SHOP_ITEMS, state, upgradeCost, nextUnlockIndex, getStats,
-  rollGemDrop, clearCurrentMine, sellGem, sellAllGems, buyUpgrade,
+  rollGemDrop, clearCurrentMine, markPuzzleSolved, sellGem, sellAllGems, buyUpgrade,
   buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty
-} from './economy.js?v=10';
+} from './economy.js?v=11';
 import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars, drawEnemy } from './render.js?v=10';
+import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -188,11 +189,23 @@ function renderPanel() {
       });
     });
   } else if (activeTab === 'mines') {
+    const cur = state.currentMine;
+    if (cur < MINES.length - 1) {
+      const bossOk = state.clearedMines.includes(cur);
+      const puzOk = state.solvedPuzzles.includes(cur);
+      addCard(
+        `Gate Puzzle: ${PUZZLE_NAMES[cur]}`,
+        `Boss: ${bossOk ? '✓' : '✗'}  ·  Puzzle: ${puzOk ? '✓' : '✗'} (+30g reward)`,
+        puzOk ? 'Solved ✓' : 'Play Puzzle',
+        puzOk,
+        () => openPuzzle(cur, panel, () => { markPuzzleSolved(cur); renderPanel(); }, renderPanel)
+      );
+    }
     const nextIdx = nextUnlockIndex();
     MINES.forEach((m, idx) => {
       const unlocked = state.unlockedMines.includes(idx), cleared = state.clearedMines.includes(idx);
       const isCurrent = state.currentMine === idx, isNext = idx === nextIdx;
-      const sub = cleared ? 'Boss Cleared ✓' : unlocked ? 'Clear floor & beat Boss to unlock next' : isNext ? 'Beat previous Boss OR buy for 500g' : 'Unlock previous mine first';
+      const sub = cleared ? 'Boss Cleared ✓' : unlocked ? 'Beat Boss + Gate Puzzle to unlock next' : isNext ? 'Beat previous Boss + Puzzle OR buy for 500g' : 'Unlock previous mine first';
       const label = isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy (${m.cost}g)` : 'Locked';
       addCard(m.name, sub, label, isCurrent || (!unlocked && (!isNext || state.gold < m.cost)), () => {
         const res = buyOrSelectMine(idx);
@@ -298,7 +311,11 @@ function loop(now) {
           const drop = rollGemDrop(3);
           const res = clearCurrentMine();
           hp = stats.maxHp;
-          const msg = res.unlockedName ? `BOSS CLEARED! ${res.unlockedName} Unlocked!` : `URANIUM BOSS CLEARED! +${res.bonusGold}g`;
+          const msg = res.unlockedName
+            ? `MINE CLEARED! ${res.unlockedName} Unlocked!`
+            : res.needsPuzzle
+              ? `BOSS CLEARED! Solve Gate Puzzle in Mines!`
+              : `URANIUM BOSS CLEARED! +${res.bonusGold}g`;
           floats.push({ x: boss.x * TILE + TILE / 2, y: boss.y * TILE, text: msg, color: '#00ff88', life: 95 });
           floats.push({ x: boss.x * TILE + TILE / 2, y: boss.y * TILE + 18, text: `+${res.bonusGold}g & +${drop.qty} ${GEMS[drop.quality].name}`, color: '#fbbf24', life: 95 });
           boss = null;
