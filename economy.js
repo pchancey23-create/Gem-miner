@@ -66,9 +66,9 @@ export function getStats() {
     mineTimeMs: Math.max(100, Math.round(MINES[state.currentMine].mineMs / pickPower)),
     bossDps: 28 * pickPower,
     moveDelayMs: Math.max(70, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult))),
-        visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus,
+    visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus,
     maxHp: 50 + (state.upgrades.pick + state.upgrades.boots + state.upgrades.helmet) * 10
-    };
+  };
 }
 
 export function rollGemDrop(tileType) {
@@ -134,7 +134,6 @@ export function buyOrSelectMine(idx) {
     saveState();
     return 'selected';
   }
-  // Must unlock strictly in order
   if (idx !== nextUnlockIndex()) return 'locked_order';
   if (state.gold < MINES[idx].cost) return 'need_gold';
   state.gold -= MINES[idx].cost;
@@ -165,7 +164,14 @@ export async function buyShopItem(item) {
 }
 
 export function activeBoostText(extra) {
-  export function stealFromPlayer(mineIdx, preferGold) {
+  const now = Date.now(), parts = [];
+  if (extra) parts.push(extra);
+  if (now < state.boosts.speedUntil) parts.push(`2× Spd ${Math.ceil((state.boosts.speedUntil - now) / 1000)}s`);
+  if (now < state.boosts.visUntil) parts.push(`Light ${Math.ceil((state.boosts.visUntil - now) / 1000)}s`);
+  return parts.join('  ·  ');
+}
+
+export function stealFromPlayer(mineIdx, preferGold) {
   if (preferGold && state.gold > 0) {
     const amt = Math.min(state.gold, 2 + mineIdx * 2);
     state.gold -= amt;
@@ -186,11 +192,4 @@ export function activeBoostText(extra) {
 export function applyKnockoutPenalty() {
   Object.keys(GEMS).forEach((q) => { state.gems[q] = Math.floor(state.gems[q] * 0.85); });
   saveState();
-}
-
-  const now = Date.now(), parts = [];
-  if (extra) parts.push(extra);
-  if (now < state.boosts.speedUntil) parts.push(`2× Spd ${Math.ceil((state.boosts.speedUntil - now) / 1000)}s`);
-  if (now < state.boosts.visUntil) parts.push(`Light ${Math.ceil((state.boosts.visUntil - now) / 1000)}s`);
-  return parts.join('  ·  ');
 }
