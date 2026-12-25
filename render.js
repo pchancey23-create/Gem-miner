@@ -252,6 +252,74 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
 }
 
 export function drawLighting(ctx, width, height, dir, visRadius, TILE) {
+  export function drawBoss(ctx, boss, mine, TILE, now) {
+  const cx = boss.x * TILE + TILE / 2;
+  const cy = boss.y * TILE + TILE / 2;
+  const pulse = 0.8 + 0.2 * Math.sin(now * 0.01);
+
+  // Expanding red shockwave warning ring while charging
+  if (boss.charging) {
+    const pct = Math.min(1, (now - boss.chargeStart) / boss.chargeMs);
+    const maxR = boss.blastRadius * TILE;
+    ctx.save();
+    ctx.fillStyle = `rgba(239, 68, 68, ${0.12 + pct * 0.22})`;
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * pct, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Jagged glowing boss core
+  ctx.save();
+  ctx.translate(cx, cy);
+  const shake = boss.hitFlash > 0 ? (Math.random() - 0.5) * 6 : 0;
+  ctx.translate(shake, 0);
+
+  ctx.fillStyle = boss.hitFlash > 0 ? '#fff' : '#181424';
+  ctx.strokeStyle = boss.charging ? '#ef4444' : mine.vein;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const r = (i % 2 === 0 ? TILE * 0.48 : TILE * 0.38) * (boss.charging ? 1.06 : 1);
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Glowing angry crystal eyes
+  ctx.fillStyle = boss.charging ? '#ef4444' : `rgba(255, 220, 80, ${pulse})`;
+  ctx.beginPath();
+  ctx.moveTo(-12, -8); ctx.lineTo(-4, -3); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(12, -8); ctx.lineTo(4, -3); ctx.lineTo(10, 0); ctx.closePath(); ctx.fill();
+
+  // Boss HP bar above core
+  const hpPct = Math.max(0, boss.hp / boss.maxHp);
+  ctx.fillStyle = 'rgba(0,0,0,0.85)';
+  ctx.fillRect(-TILE * 0.55, -TILE * 0.72, TILE * 1.1, 9);
+  ctx.fillStyle = boss.charging ? '#ef4444' : '#00ff88';
+  ctx.fillRect(-TILE * 0.55 + 1, -TILE * 0.72 + 1, (TILE * 1.1 - 2) * hpPct, 7);
+  ctx.restore();
+}
+
+export function drawStunStars(ctx, px, py, TILE, now) {
+  const cx = px + TILE / 2, cy = py + TILE * 0.12;
+  ctx.fillStyle = '#fde047';
+  for (let i = 0; i < 3; i++) {
+    const a = now * 0.012 + (i * Math.PI * 2) / 3;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * 14, cy + Math.sin(a) * 5, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
   const shift = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] || [0, 0];
   const cx = width / 2 + shift[0] * TILE * 0.55;
   const cy = height / 2 + shift[1] * TILE * 0.55;
