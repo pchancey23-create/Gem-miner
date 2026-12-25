@@ -31,6 +31,7 @@ const DEFAULT_STATE = {
   upgrades: { pick: 0, boots: 0, helmet: 0 },
   unlockedMines: [0],
   clearedMines: [],
+  solvedPuzzles: [],
   currentMine: 0,
   boosts: { speedUntil: 0, visUntil: 0 }
 };
@@ -45,7 +46,8 @@ function loadState() {
       gems: { ...DEFAULT_STATE.gems, ...(raw.gems || {}) },
       upgrades: { ...DEFAULT_STATE.upgrades, ...(raw.upgrades || {}) },
       boosts: { ...DEFAULT_STATE.boosts, ...(raw.boosts || {}) },
-      clearedMines: Array.isArray(raw.clearedMines) ? raw.clearedMines : []
+      clearedMines: Array.isArray(raw.clearedMines) ? raw.clearedMines : [],
+      solvedPuzzles: Array.isArray(raw.solvedPuzzles) ? raw.solvedPuzzles : []
     };
   } catch {
     return structuredClone(DEFAULT_STATE);
@@ -95,14 +97,29 @@ export function clearCurrentMine() {
   if (!state.clearedMines.includes(idx)) state.clearedMines.push(idx);
   const next = idx + 1;
   let unlockedName = null;
-  if (next < MINES.length && !state.unlockedMines.includes(next)) {
+  if (next < MINES.length && state.solvedPuzzles.includes(idx) && !state.unlockedMines.includes(next)) {
     state.unlockedMines.push(next);
     unlockedName = MINES[next].name;
   }
   const bonusGold = 25 + idx * 25;
   state.gold += bonusGold;
   saveState();
-  return { bonusGold, unlockedName };
+  return { bonusGold, unlockedName, needsPuzzle: next < MINES.length && !state.solvedPuzzles.includes(idx) };
+}
+
+export function markPuzzleSolved(idx) {
+  if (!state.solvedPuzzles.includes(idx)) {
+    state.solvedPuzzles.push(idx);
+    state.gold += 30;
+  }
+  const next = idx + 1;
+  let unlockedName = null;
+  if (next < MINES.length && state.clearedMines.includes(idx) && !state.unlockedMines.includes(next)) {
+    state.unlockedMines.push(next);
+    unlockedName = MINES[next].name;
+  }
+  saveState();
+  return { unlockedName };
 }
 
 export function sellGem(q) {
