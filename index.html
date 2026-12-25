@@ -66,7 +66,7 @@
     }
     .tab {
       flex: 1; background: none; border: none; color: #8c96ab;
-      padding: 12px 4px; font-size: 12px; font-weight: 700;
+      padding: 12px 2px; font-size: 11px; font-weight: 700;
     }
     .tab.active { color: #00ff88; border-top: 2px solid #00ff88; }
   </style>
@@ -89,13 +89,14 @@
   <div id="tabs">
     <button class="tab active" data-tab="mine">Mine</button>
     <button class="tab" data-tab="bag">Bag</button>
-    <button class="tab" data-tab="upgrades">Upgrades</button>
+    <button class="tab" data-tab="upgrades">Upgr</button>
     <button class="tab" data-tab="mines">Mines</button>
+    <button class="tab" data-tab="casino">Casino</button>
     <button class="tab" data-tab="shop">Shop</button>
   </div>
 
   <script type="module">
-    import('./game.js?v=17').catch((err) => {
+    import('./game.js?v=18').catch((err) => {
       document.getElementById('boost-bar').textContent = 'Error: ' + err.message;
     });
     if ('serviceWorker' in navigator) {
