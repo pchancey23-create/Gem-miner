@@ -3,7 +3,7 @@ import {
   rollGemDrop, clearCurrentMine, sellGem, sellAllGems, buyUpgrade,
   buyOrSelectMine, buyShopItem, activeBoostText
 } from './economy.js?v=5';
-import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars } from './render.js?v=4';
+import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars } from './render.js?v=5';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
