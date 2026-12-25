@@ -2,7 +2,7 @@ import {
   GEMS, MINES, SHOP_ITEMS, state, upgradeCost, getStats,
   rollGemDrop, sellGem, sellAllGems, buyUpgrade,
   buyOrSelectMine, buyShopItem, activeBoostText
-} from './economy.js?v=1';
+} from './economy.js?v=2';
 import { drawTile, drawCracks, drawMiner, drawLighting } from './render.js?v=2';
 
 const canvas = document.getElementById('game');
