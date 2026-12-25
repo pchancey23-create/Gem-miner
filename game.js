@@ -3,7 +3,7 @@ import {
   rollGemDrop, clearCurrentMine, markPuzzleSolved, sellGem, sellAllGems, buyUpgrade,
   buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty
 } from './economy.js?v=11';
-import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars, drawEnemy } from './render.js?v=10';
+import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars, drawEnemy } from './render.js?v=11';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 
 const canvas = document.getElementById('game');
@@ -19,13 +19,13 @@ let map = [], player = { x: CENTER, y: CENTER };
 let hp = getStats().maxHp;
 let facing = 'down', stepPhase = 0;
 let heldDir = null, lastMove = 0, stunUntil = 0;
-let digging = null, boss = null;
+let digging = null, boss = null, puzzleOpen = false;
 const enemies = [], floats = [], particles = [];
 let enemyId = 1, activeTab = 'mine', lastFrame = performance.now();
 
 function countRocks() {
   let n = 0;
-  for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) if (map[y][x] > 0) n++;
+  for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) if (map[y][x] >= 1 && map[y][x] <= 3) n++;
   return n;
 }
 
@@ -39,8 +39,52 @@ function generateFloor() {
   player = { x: CENTER, y: CENTER };
   hp = getStats().maxHp;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) map[CENTER + dy][CENTER + dx] = 0;
-  digging = null; boss = null; stunUntil = 0;
+
+  // Hide the Ancient Puzzle Shrine (tile 4) inside the outer rocks if not yet solved
+  const cur = state.currentMine;
+  if (cur < MINES.length - 1 && !state.solvedPuzzles.includes(cur)) {
+    const spots = [];
+    for (let y = 1; y < GRID - 1; y++) {
+      for (let x = 1; x < GRID - 1; x++) {
+        if (Math.hypot(x - CENTER, y - CENTER) >= 3) spots.push([x, y]);
+      }
+    }
+    const [sx, sy] = spots[Math.floor(Math.random() * spots.length)];
+    map[sy][sx] = 4;
+  }
+
+  digging = null; boss = null; stunUntil = 0; puzzleOpen = false;
   enemies.length = 0; particles.length = 0;
+}
+
+function triggerShrinePuzzle(sx, sy, now) {
+  puzzleOpen = true;
+  heldDir = null;
+  resetJoy();
+  panel.style.display = 'flex';
+  const cur = state.currentMine;
+
+  openPuzzle(
+    cur,
+    panel,
+    () => {
+      map[sy][sx] = 0;
+      puzzleOpen = false;
+      panel.style.display = 'none';
+      const res = markPuzzleSolved(cur);
+      spawnParticles(sx, sy, '#c084fc', 24);
+      spawnParticles(sx, sy, '#fbbf24', 18);
+      const msg = res.unlockedName
+        ? `SHRINE SOLVED! ${res.unlockedName} Unlocked!`
+        : `SHRINE SOLVED! +30g (Now beat the Boss!)`;
+      floats.push({ x: sx * TILE + TILE / 2, y: sy * TILE, text: msg, color: '#c084fc', life: 90 });
+      if (!boss && countRocks() === 0) spawnBoss(now);
+    },
+    () => {
+      puzzleOpen = false;
+      panel.style.display = 'none';
+    }
+  );
 }
 
 function spawnEnemy(x, y, now) {
@@ -107,14 +151,19 @@ generateFloor();
 
 function updateHud() {
   const maxHp = getStats().maxHp;
-  hudMine.textContent = MINES[state.currentMine].name;
+  const cur = state.currentMine;
+  hudMine.textContent = MINES[cur].name;
   hudHp.textContent = `HP ${Math.ceil(hp)}/${maxHp}`;
   hudGold.textContent = `${state.gold.toLocaleString()} Gold`;
+
+  const shrineHint = cur < MINES.length - 1
+    ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Find Shrine')
+    : 'Peak Mine';
   const status = boss
     ? `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Dodge red ring!)`
     : enemies.length > 0
-      ? `⚔️ ${enemies.length} enemy nearby · Rocks: ${countRocks()}`
-      : `Rocks left: ${countRocks()}`;
+      ? `⚔️ ${enemies.length} enemy · Rocks: ${countRocks()} · ${shrineHint}`
+      : `Rocks: ${countRocks()} · ${shrineHint}`;
   boostBar.textContent = activeBoostText(status);
 }
 
@@ -123,6 +172,7 @@ const joyBase = document.getElementById('joy-base');
 const joyKnob = document.getElementById('joy-knob');
 
 function moveJoy(clientX, clientY) {
+  if (puzzleOpen) return;
   const rect = joyBase.getBoundingClientRect();
   let dx = clientX - (rect.left + rect.width / 2), dy = clientY - (rect.top + rect.height / 2);
   const dist = Math.hypot(dx, dy), maxR = 36;
@@ -145,6 +195,7 @@ document.getElementById('new-floor').addEventListener('click', generateFloor);
 
 document.querySelectorAll('.tab').forEach((btn) => {
   btn.addEventListener('click', () => {
+    puzzleOpen = false;
     activeTab = btn.dataset.tab;
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
     panel.style.display = activeTab === 'mine' ? 'none' : 'flex';
@@ -189,23 +240,17 @@ function renderPanel() {
       });
     });
   } else if (activeTab === 'mines') {
-    const cur = state.currentMine;
-    if (cur < MINES.length - 1) {
-      const bossOk = state.clearedMines.includes(cur);
-      const puzOk = state.solvedPuzzles.includes(cur);
-      addCard(
-        `Gate Puzzle: ${PUZZLE_NAMES[cur]}`,
-        `Boss: ${bossOk ? '✓' : '✗'}  ·  Puzzle: ${puzOk ? '✓' : '✗'} (+30g reward)`,
-        puzOk ? 'Solved ✓' : 'Play Puzzle',
-        puzOk,
-        () => openPuzzle(cur, panel, () => { markPuzzleSolved(cur); renderPanel(); }, renderPanel)
-      );
-    }
     const nextIdx = nextUnlockIndex();
     MINES.forEach((m, idx) => {
-      const unlocked = state.unlockedMines.includes(idx), cleared = state.clearedMines.includes(idx);
+      const unlocked = state.unlockedMines.includes(idx);
+      const bossOk = state.clearedMines.includes(idx);
+      const puzOk = state.solvedPuzzles.includes(idx);
       const isCurrent = state.currentMine === idx, isNext = idx === nextIdx;
-      const sub = cleared ? 'Boss Cleared ✓' : unlocked ? 'Beat Boss + Gate Puzzle to unlock next' : isNext ? 'Beat previous Boss + Puzzle OR buy for 500g' : 'Unlock previous mine first';
+      const sub = idx === MINES.length - 1
+        ? (bossOk ? 'Peak Mine Conquered ✓' : unlocked ? 'Defeat the Uranium Boss!' : isNext ? 'Clear Diamond Boss + Shrine OR buy 500g' : 'Unlock previous mine first')
+        : unlocked
+          ? `Boss: ${bossOk ? '✓' : '✗'}  ·  Mine Shrine (${PUZZLE_NAMES[idx]}): ${puzOk ? '✓' : 'Find 🔮 in mine'}`
+          : isNext ? 'Beat previous Boss + Shrine OR buy 500g' : 'Unlock previous mine first';
       const label = isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy (${m.cost}g)` : 'Locked';
       addCard(m.name, sub, label, isCurrent || (!unlocked && (!isNext || state.gold < m.cost)), () => {
         const res = buyOrSelectMine(idx);
@@ -233,9 +278,10 @@ function loop(now) {
   const stats = getStats();
   const mine = MINES[state.currentMine];
   const stunned = now < stunUntil;
+  const livePlay = activeTab === 'mine' && !puzzleOpen;
   let digPct = 0;
 
-  if (activeTab === 'mine') {
+  if (livePlay) {
     for (const e of enemies) {
       if (e.hitFlash > 0) e.hitFlash--;
       const dist = Math.abs(e.x - player.x) + Math.abs(e.y - player.y);
@@ -259,7 +305,7 @@ function loop(now) {
     }
   }
 
-  if (boss && activeTab === 'mine') {
+  if (boss && livePlay) {
     if (boss.hitFlash > 0) boss.hitFlash--;
     if (!boss.charging && now >= boss.nextAttack) {
       boss.charging = true; boss.chargeStart = now;
@@ -280,7 +326,7 @@ function loop(now) {
     }
   }
 
-  if (activeTab === 'mine' && heldDir && !stunned) {
+  if (livePlay && heldDir && !stunned) {
     facing = heldDir;
     const [dx, dy] = DIRS[heldDir];
     const tx = player.x + dx, ty = player.y + dy;
@@ -314,12 +360,15 @@ function loop(now) {
           const msg = res.unlockedName
             ? `MINE CLEARED! ${res.unlockedName} Unlocked!`
             : res.needsPuzzle
-              ? `BOSS CLEARED! Solve Gate Puzzle in Mines!`
+              ? `BOSS CLEARED! Find & solve the 🔮 Shrine!`
               : `URANIUM BOSS CLEARED! +${res.bonusGold}g`;
           floats.push({ x: boss.x * TILE + TILE / 2, y: boss.y * TILE, text: msg, color: '#00ff88', life: 95 });
           floats.push({ x: boss.x * TILE + TILE / 2, y: boss.y * TILE + 18, text: `+${res.bonusGold}g & +${drop.qty} ${GEMS[drop.quality].name}`, color: '#fbbf24', life: 95 });
           boss = null;
         }
+      } else if (map[ty][tx] === 4) {
+        digging = null;
+        triggerShrinePuzzle(tx, ty, now);
       } else if (map[ty][tx] === 0) {
         digging = null;
         if (now - lastMove >= stats.moveDelayMs) {
