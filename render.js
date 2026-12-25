@@ -330,6 +330,7 @@ export function drawStunStars(ctx, px, py, TILE, now) {
     ctx.arc(cx + Math.cos(a) * 14, cy + Math.sin(a) * 5, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+  }
 export function drawEnemy(ctx, e, TILE, now) {
   const cx = e.x * TILE + TILE / 2;
   const cy = e.y * TILE + TILE / 2;
@@ -387,5 +388,4 @@ export function drawEnemy(ctx, e, TILE, now) {
   ctx.fillStyle = '#ef4444';
   ctx.fillRect(-17, -27, 34 * pct, 3);
   ctx.restore();
-}
 }
