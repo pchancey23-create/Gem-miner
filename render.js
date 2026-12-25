@@ -33,14 +33,12 @@ export function drawTile(ctx, x, y, type, mine, TILE, now) {
   const h = hash(x, y);
 
   if (type === 0) {
-    const inShaft = x >= 11 && x <= 13 && y >= 11 && y <= 13;
+    const inShaft = x >= 4 && x <= 6 && y >= 4 && y <= 6;
     ctx.fillStyle = inShaft ? '#261d16' : '#141720';
     ctx.fillRect(px, py, TILE, TILE);
     if (inShaft) {
       ctx.fillStyle = '#3b2c20';
-      for (let i = 0; i < 4; i++) {
-        ctx.fillRect(px + 2, py + 4 + i * (TILE / 4), TILE - 4, TILE * 0.16);
-      }
+      for (let i = 0; i < 4; i++) ctx.fillRect(px + 2, py + 4 + i * (TILE / 4), TILE - 4, TILE * 0.16);
       ctx.fillStyle = '#1f1711';
       ctx.fillRect(px + 6, py + 4, 3, TILE - 8);
       ctx.fillRect(px + TILE - 9, py + 4, 3, TILE - 8);
@@ -55,7 +53,6 @@ export function drawTile(ctx, x, y, type, mine, TILE, now) {
     return;
   }
 
-  // Beveled rock base
   ctx.fillStyle = type === 3 ? '#1e1b29' : mine.rock;
   ctx.fillRect(px, py, TILE, TILE);
   ctx.fillStyle = type === 3 ? 'rgba(251,191,36,0.35)' : 'rgba(255,255,255,0.09)';
@@ -65,7 +62,6 @@ export function drawTile(ctx, x, y, type, mine, TILE, now) {
   ctx.fillRect(px, py + TILE - 4, TILE, 4);
   ctx.fillRect(px + TILE - 4, py, 4, TILE);
 
-  // Stone grain facets
   ctx.fillStyle = 'rgba(0,0,0,0.18)';
   ctx.fillRect(px + 8 + (h % 16), py + 10 + ((h >> 2) % 14), 16, 9);
   ctx.fillStyle = 'rgba(255,255,255,0.05)';
@@ -80,7 +76,6 @@ export function drawTile(ctx, x, y, type, mine, TILE, now) {
     drawCrystal(ctx, px + TILE * 0.68, py + TILE * 0.28, TILE * 0.11, mine.vein);
     ctx.restore();
   } else if (type === 3) {
-    // Motherlode / Jackpot high-gem boulder
     const pulse = 0.72 + 0.28 * Math.sin(now * 0.008 + x * 2 + y);
     ctx.save();
     ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
@@ -91,7 +86,6 @@ export function drawTile(ctx, x, y, type, mine, TILE, now) {
     drawCrystal(ctx, px + TILE * 0.74, py + TILE * 0.38, TILE * 0.16, mine.vein);
     drawCrystal(ctx, px + TILE * 0.32, py + TILE * 0.72, TILE * 0.15, '#fde68a');
     drawCrystal(ctx, px + TILE * 0.72, py + TILE * 0.72, TILE * 0.15, '#fde68a');
-    // Sparkle star
     ctx.fillStyle = `rgba(255,255,255,${pulse})`;
     ctx.fillRect(px + TILE * 0.5 - 1.5, py + TILE * 0.18, 3, 9);
     ctx.fillRect(px + TILE * 0.5 - 4.5, py + TILE * 0.18 + 3, 9, 3);
@@ -126,13 +120,11 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
   ctx.translate(cx, cy);
   ctx.scale(s, s);
 
-  // Ground shadow
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
   ctx.ellipse(0, 21, 16, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Boots with soles & upgrade trim
   const bootMain = upgrades.boots >= 3 ? '#f59e0b' : upgrades.boots >= 1 ? '#7c4a24' : '#4a3525';
   const drawBoot = (bx, by) => {
     ctx.fillStyle = bootMain;
@@ -147,26 +139,22 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
   drawBoot(-11, 11 + bob);
   drawBoot(2, 11 - bob);
 
-  // Flannel shirt sleeves
   ctx.fillStyle = '#b91c1c';
   ctx.fillRect(-15, -3, 6, 11);
   ctx.fillRect(9, -3, 6, 11);
-  // Gloves
   ctx.fillStyle = '#52525b';
   ctx.fillRect(-15, 6, 6, 4);
   ctx.fillRect(9, 6, 6, 4);
 
-  // Denim overalls & straps
   ctx.fillStyle = '#1d4ed8';
   ctx.fillRect(-10, -4, 20, 16);
   ctx.fillStyle = '#2563eb';
   ctx.fillRect(-10, -4, 5, 6);
   ctx.fillRect(5, -4, 5, 6);
-  ctx.fillStyle = '#fbbf24'; // brass buttons
+  ctx.fillStyle = '#fbbf24';
   ctx.fillRect(-8, 0, 2, 2);
   ctx.fillRect(6, 0, 2, 2);
 
-  // Leather tool belt + gold pouch
   ctx.fillStyle = '#451a03';
   ctx.fillRect(-11, 7, 22, 4);
   ctx.fillStyle = '#fbbf24';
@@ -174,7 +162,6 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
   ctx.fillStyle = '#92400e';
   ctx.fillRect(-10, 8, 5, 5);
 
-  // Backpack when facing away
   if (dir === 'up') {
     ctx.fillStyle = '#78350f';
     ctx.fillRect(-9, -4, 18, 13);
@@ -183,21 +170,17 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
     ctx.strokeRect(-9, -4, 18, 13);
   }
 
-  // Head
   ctx.fillStyle = '#f3c69f';
   ctx.beginPath();
   ctx.arc(0, -11, 9.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Face details (eyes + miner beard)
   if (dir !== 'up') {
     const ex = dir === 'left' ? -3.5 : dir === 'right' ? 3.5 : 0;
-    // Beard
     ctx.fillStyle = '#5c3a21';
     ctx.beginPath();
     ctx.arc(ex * 0.4, -7, 7.5, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.fill();
-    // Eyes
     ctx.fillStyle = '#111';
     ctx.fillRect(ex - 4, -12, 2.5, 3);
     ctx.fillRect(ex + 1.5, -12, 2.5, 3);
@@ -206,7 +189,6 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
     ctx.fillRect(ex + 2, -12, 1, 1);
   }
 
-  // Ribbed hard hat helmet
   const hatCol = upgrades.helmet >= 3 ? '#38bdf8' : upgrades.helmet >= 1 ? '#fbbf24' : '#eab308';
   ctx.fillStyle = hatCol;
   ctx.beginPath();
@@ -216,7 +198,6 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
   ctx.fillStyle = 'rgba(255,255,255,0.28)';
   ctx.fillRect(-2, -24, 4, 9);
 
-  // Headlamp housing + bright lens
   const lx = dir === 'left' ? -7 : dir === 'right' ? 7 : 0;
   const ly = dir === 'up' ? -21 : -18;
   ctx.fillStyle = '#334155';
@@ -226,7 +207,6 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
   ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Detailed animated Pickaxe
   const swing = digPct > 0 ? Math.sin(digPct * Math.PI * 4) * 1.05 : 0;
   const side = dir === 'left' ? -1 : 1;
   ctx.save();
@@ -264,12 +244,12 @@ export function drawLighting(ctx, width, height, dir, visRadius, TILE) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 }
-  export function drawBoss(ctx, boss, mine, TILE, now) {
+
+export function drawBoss(ctx, boss, mine, TILE, now) {
   const cx = boss.x * TILE + TILE / 2;
   const cy = boss.y * TILE + TILE / 2;
   const pulse = 0.8 + 0.2 * Math.sin(now * 0.01);
 
-  // Expanding red shockwave warning ring while charging
   if (boss.charging) {
     const pct = Math.min(1, (now - boss.chargeStart) / boss.chargeMs);
     const maxR = boss.blastRadius * TILE;
@@ -286,7 +266,6 @@ export function drawLighting(ctx, width, height, dir, visRadius, TILE) {
     ctx.restore();
   }
 
-  // Jagged glowing boss core
   ctx.save();
   ctx.translate(cx, cy);
   const shake = boss.hitFlash > 0 ? (Math.random() - 0.5) * 6 : 0;
@@ -305,14 +284,12 @@ export function drawLighting(ctx, width, height, dir, visRadius, TILE) {
   ctx.fill();
   ctx.stroke();
 
-  // Glowing angry crystal eyes
   ctx.fillStyle = boss.charging ? '#ef4444' : `rgba(255, 220, 80, ${pulse})`;
   ctx.beginPath();
   ctx.moveTo(-12, -8); ctx.lineTo(-4, -3); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fill();
   ctx.beginPath();
   ctx.moveTo(12, -8); ctx.lineTo(4, -3); ctx.lineTo(10, 0); ctx.closePath(); ctx.fill();
 
-  // Boss HP bar above core
   const hpPct = Math.max(0, boss.hp / boss.maxHp);
   ctx.fillStyle = 'rgba(0,0,0,0.85)';
   ctx.fillRect(-TILE * 0.55, -TILE * 0.72, TILE * 1.1, 9);
@@ -330,7 +307,8 @@ export function drawStunStars(ctx, px, py, TILE, now) {
     ctx.arc(cx + Math.cos(a) * 14, cy + Math.sin(a) * 5, 3, 0, Math.PI * 2);
     ctx.fill();
   }
-  }
+}
+
 export function drawEnemy(ctx, e, TILE, now) {
   const cx = e.x * TILE + TILE / 2;
   const cy = e.y * TILE + TILE / 2;
@@ -341,28 +319,22 @@ export function drawEnemy(ctx, e, TILE, now) {
   ctx.translate(cx, cy + bob);
   ctx.scale(s, s);
 
-  // Shadow
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath(); ctx.ellipse(0, 20, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
 
   const flash = e.hitFlash > 0;
-
   if (e.kind === 'goblin') {
-    // Pointy-eared Cave Goblin with dagger
     ctx.fillStyle = flash ? '#fff' : '#4d7c0f';
     ctx.fillRect(-8, -2, 16, 15);
     ctx.fillStyle = flash ? '#fff' : '#65a30d';
     ctx.beginPath(); ctx.arc(0, -10, 9, 0, Math.PI * 2); ctx.fill();
-    // Pointy ears
     ctx.beginPath(); ctx.moveTo(-8, -11); ctx.lineTo(-17, -15); ctx.lineTo(-8, -6); ctx.fill();
     ctx.beginPath(); ctx.moveTo(8, -11); ctx.lineTo(17, -15); ctx.lineTo(8, -6); ctx.fill();
-    // Red eyes + dagger
     ctx.fillStyle = '#ef4444';
     ctx.fillRect(-4, -12, 3, 2.5); ctx.fillRect(1.5, -12, 3, 2.5);
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(10, 4); ctx.lineTo(18, -6); ctx.stroke();
   } else if (e.kind === 'golem') {
-    // Hulking Rock Golem brute
     ctx.fillStyle = flash ? '#fff' : '#475569';
     ctx.fillRect(-15, -14, 30, 28);
     ctx.fillStyle = flash ? '#fff' : '#334155';
@@ -370,7 +342,6 @@ export function drawEnemy(ctx, e, TILE, now) {
     ctx.fillStyle = '#f97316';
     ctx.fillRect(-8, -8, 5, 4); ctx.fillRect(3, -8, 5, 4);
   } else {
-    // Hooded Shadow Bandit thief
     ctx.fillStyle = flash ? '#fff' : '#1e1b4b';
     ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(14, 15); ctx.lineTo(-14, 15); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#09090b';
@@ -381,7 +352,6 @@ export function drawEnemy(ctx, e, TILE, now) {
     ctx.beginPath(); ctx.moveTo(11, 4); ctx.lineTo(20, -9); ctx.stroke();
   }
 
-  // Mini HP bar
   const pct = Math.max(0, e.hp / e.maxHp);
   ctx.fillStyle = 'rgba(0,0,0,0.85)';
   ctx.fillRect(-18, -28, 36, 5);
