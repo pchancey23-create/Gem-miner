@@ -252,6 +252,18 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
 }
 
 export function drawLighting(ctx, width, height, dir, visRadius, TILE) {
+  const shift = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] || [0, 0];
+  const cx = width / 2 + shift[0] * TILE * 0.55;
+  const cy = height / 2 + shift[1] * TILE * 0.55;
+  const rad = visRadius * TILE;
+
+  const grad = ctx.createRadialGradient(cx, cy, rad * 0.38, cx, cy, rad);
+  grad.addColorStop(0, 'rgba(255, 245, 210, 0.07)');
+  grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.22)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0.96)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+}
   export function drawBoss(ctx, boss, mine, TILE, now) {
   const cx = boss.x * TILE + TILE / 2;
   const cy = boss.y * TILE + TILE / 2;
@@ -318,17 +330,4 @@ export function drawStunStars(ctx, px, py, TILE, now) {
     ctx.arc(cx + Math.cos(a) * 14, cy + Math.sin(a) * 5, 3, 0, Math.PI * 2);
     ctx.fill();
   }
-}
-
-  const shift = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] || [0, 0];
-  const cx = width / 2 + shift[0] * TILE * 0.55;
-  const cy = height / 2 + shift[1] * TILE * 0.55;
-  const rad = visRadius * TILE;
-
-  const grad = ctx.createRadialGradient(cx, cy, rad * 0.38, cx, cy, rad);
-  grad.addColorStop(0, 'rgba(255, 245, 210, 0.07)');
-  grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.22)');
-  grad.addColorStop(1, 'rgba(0, 0, 0, 0.96)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, width, height);
 }
