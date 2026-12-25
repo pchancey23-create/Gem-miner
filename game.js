@@ -2,8 +2,8 @@ import {
   GEMS, MINES, SHOP_ITEMS, state, upgradeCost, nextUnlockIndex, getStats,
   rollGemDrop, clearCurrentMine, sellGem, sellAllGems, buyUpgrade,
   buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty
-} from './economy.js?v=6';
-import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars, drawEnemy } from './render.js?v=7';
+} from './economy.js?v=10';
+import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars, drawEnemy } from './render.js?v=10';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -222,7 +222,6 @@ function loop(now) {
   const stunned = now < stunUntil;
   let digPct = 0;
 
-  // Enemy chase, attack & steal AI
   if (activeTab === 'mine') {
     for (const e of enemies) {
       if (e.hitFlash > 0) e.hitFlash--;
@@ -231,8 +230,7 @@ function loop(now) {
         if (now >= e.nextAtk) {
           e.nextAtk = now + e.atkMs;
           const stolen = stealFromPlayer(state.currentMine, e.preferGold);
-          const msg = stolen ? `-${e.dmg} HP · Stole ${stolen}!` : `-${e.dmg} HP!`;
-          damagePlayer(e.dmg, msg);
+          damagePlayer(e.dmg, stolen ? `-${e.dmg} HP · Stole ${stolen}!` : `-${e.dmg} HP!`);
         }
       } else if (now >= e.nextMove) {
         e.nextMove = now + e.moveMs;
@@ -248,7 +246,6 @@ function loop(now) {
     }
   }
 
-  // Boss AI
   if (boss && activeTab === 'mine') {
     if (boss.hitFlash > 0) boss.hitFlash--;
     if (!boss.charging && now >= boss.nextAttack) {
@@ -270,7 +267,6 @@ function loop(now) {
     }
   }
 
-  // Player movement, combat & digging
   if (activeTab === 'mine' && heldDir && !stunned) {
     facing = heldDir;
     const [dx, dy] = DIRS[heldDir];
@@ -337,7 +333,6 @@ function loop(now) {
     digging = null;
   }
 
-  // Render scene
   ctx.fillStyle = '#090b0f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
