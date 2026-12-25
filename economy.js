@@ -9,12 +9,12 @@ export const GEMS = {
 };
 
 export const MINES = [
-  { name: 'Coal Mine',    cost: 0,   rock: '#2b2f38', vein: '#525866', yield: [60, 140],  weights: [75, 20, 4,  1,  0] },
-  { name: 'Copper Mine',  cost: 175, rock: '#3d2c24', vein: '#d97742', yield: [80, 170],  weights: [45, 35, 15, 4,  1] },
-  { name: 'Iron Mine',    cost: 175, rock: '#353942', vein: '#94a3b8', yield: [100, 200], weights: [25, 35, 28, 10, 2] },
-  { name: 'Emerald Mine', cost: 175, rock: '#1e352b', vein: '#10b981', yield: [110, 220], weights: [10, 25, 38, 22, 5] },
-  { name: 'Ruby Mine',    cost: 175, rock: '#3b1f27', vein: '#f43f5e', yield: [120, 240], weights: [5,  15, 30, 35, 15] },
-  { name: 'Diamond Mine', cost: 175, rock: '#1c2f42', vein: '#38bdf8', yield: [140, 280], weights: [0,  5,  20, 40, 35] }
+  { name: 'Coal Mine',    cost: 0,   mineMs: 450,  rock: '#2b2f38', vein: '#525866', yield: [40,  80],  weights: [75, 20, 4,  1,  0] },
+  { name: 'Copper Mine',  cost: 175, mineMs: 700,  rock: '#3d2c24', vein: '#d97742', yield: [80,  150], weights: [45, 35, 15, 4,  1] },
+  { name: 'Iron Mine',    cost: 175, mineMs: 1000, rock: '#353942', vein: '#94a3b8', yield: [130, 230], weights: [25, 35, 28, 10, 2] },
+  { name: 'Emerald Mine', cost: 175, mineMs: 1350, rock: '#1e352b', vein: '#10b981', yield: [200, 340], weights: [10, 25, 38, 22, 5] },
+  { name: 'Ruby Mine',    cost: 175, mineMs: 1750, rock: '#3b1f27', vein: '#f43f5e', yield: [280, 460], weights: [5,  15, 30, 35, 15] },
+  { name: 'Diamond Mine', cost: 175, mineMs: 2200, rock: '#1c2f42', vein: '#38bdf8', yield: [380, 620], weights: [0,  5,  20, 40, 35] }
 ];
 
 export const SHOP_ITEMS = [
@@ -64,7 +64,7 @@ export function getStats() {
   const spdMult = now < state.boosts.speedUntil ? 2 : 1;
   const visBonus = now < state.boosts.visUntil ? 4 : 0;
   return {
-    mineTimeMs: Math.max(120, Math.round(900 / ((1 + state.upgrades.pick * 0.35) * spdMult))),
+    mineTimeMs: Math.max(100, Math.round(MINES[state.currentMine].mineMs / ((1 + state.upgrades.pick * 0.35) * spdMult))),
     moveDelayMs: Math.max(70, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult))),
     visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus
   };
