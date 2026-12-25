@@ -330,4 +330,62 @@ export function drawStunStars(ctx, px, py, TILE, now) {
     ctx.arc(cx + Math.cos(a) * 14, cy + Math.sin(a) * 5, 3, 0, Math.PI * 2);
     ctx.fill();
   }
+export function drawEnemy(ctx, e, TILE, now) {
+  const cx = e.x * TILE + TILE / 2;
+  const cy = e.y * TILE + TILE / 2;
+  const s = TILE / 60;
+  const bob = Math.sin(now * 0.01 + e.id) * 2;
+
+  ctx.save();
+  ctx.translate(cx, cy + bob);
+  ctx.scale(s, s);
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath(); ctx.ellipse(0, 20, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+  const flash = e.hitFlash > 0;
+
+  if (e.kind === 'goblin') {
+    // Pointy-eared Cave Goblin with dagger
+    ctx.fillStyle = flash ? '#fff' : '#4d7c0f';
+    ctx.fillRect(-8, -2, 16, 15);
+    ctx.fillStyle = flash ? '#fff' : '#65a30d';
+    ctx.beginPath(); ctx.arc(0, -10, 9, 0, Math.PI * 2); ctx.fill();
+    // Pointy ears
+    ctx.beginPath(); ctx.moveTo(-8, -11); ctx.lineTo(-17, -15); ctx.lineTo(-8, -6); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8, -11); ctx.lineTo(17, -15); ctx.lineTo(8, -6); ctx.fill();
+    // Red eyes + dagger
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-4, -12, 3, 2.5); ctx.fillRect(1.5, -12, 3, 2.5);
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(10, 4); ctx.lineTo(18, -6); ctx.stroke();
+  } else if (e.kind === 'golem') {
+    // Hulking Rock Golem brute
+    ctx.fillStyle = flash ? '#fff' : '#475569';
+    ctx.fillRect(-15, -14, 30, 28);
+    ctx.fillStyle = flash ? '#fff' : '#334155';
+    ctx.fillRect(-20, -8, 6, 18); ctx.fillRect(14, -8, 6, 18);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(-8, -8, 5, 4); ctx.fillRect(3, -8, 5, 4);
+  } else {
+    // Hooded Shadow Bandit thief
+    ctx.fillStyle = flash ? '#fff' : '#1e1b4b';
+    ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(14, 15); ctx.lineTo(-14, 15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath(); ctx.arc(0, -9, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(-4, -10, 3, 2.5); ctx.fillRect(1.5, -10, 3, 2.5);
+    ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(11, 4); ctx.lineTo(20, -9); ctx.stroke();
+  }
+
+  // Mini HP bar
+  const pct = Math.max(0, e.hp / e.maxHp);
+  ctx.fillStyle = 'rgba(0,0,0,0.85)';
+  ctx.fillRect(-18, -28, 36, 5);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(-17, -27, 34 * pct, 3);
+  ctx.restore();
+}
 }
