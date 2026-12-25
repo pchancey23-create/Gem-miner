@@ -10,7 +10,7 @@
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
       margin: 0; background: #0d0f14; color: #fff;
-      font-family: system-ui, sans-serif; height: 100dvh;
+      font-family: system-ui, sans-serif; position: fixed; inset: 0;
       display: flex; flex-direction: column; overflow: hidden;
       touch-action: manipulation;
     }
@@ -21,7 +21,7 @@
     }
     .gold { color: #ffd166; }
     #boost-bar { font-size: 11px; color: #00ff88; text-align: center; background: #121620; padding: 3px; min-height: 18px; }
-    #stage { position: relative; flex: 1; overflow: hidden; }
+    #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
     canvas { display: block; width: 100%; height: 100%; }
     #joy-base {
       position: absolute; bottom: 18px; right: 18px;
@@ -58,8 +58,12 @@
       padding: 8px 12px; font-size: 13px; font-weight: 700; white-space: nowrap;
     }
     .act-btn:disabled { background: #2d3444; color: #778; }
-    #tabs { display: flex; background: #161a23; border-top: 1px solid #262c3a; }
-    .tab {
+        #tabs {
+      display: flex; flex-shrink: 0; background: #161a23;
+      border-top: 1px solid #262c3a;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+        }
+        .tab {
       flex: 1; background: none; border: none; color: #8c96ab;
       padding: 12px 4px; font-size: 12px; font-weight: 700;
     }
