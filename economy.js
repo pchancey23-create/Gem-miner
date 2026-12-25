@@ -66,8 +66,9 @@ export function getStats() {
     mineTimeMs: Math.max(100, Math.round(MINES[state.currentMine].mineMs / pickPower)),
     bossDps: 28 * pickPower,
     moveDelayMs: Math.max(70, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult))),
-    visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus
-  };
+        visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus,
+    maxHp: 50 + (state.upgrades.pick + state.upgrades.boots + state.upgrades.helmet) * 10
+    };
 }
 
 export function rollGemDrop(tileType) {
@@ -164,6 +165,29 @@ export async function buyShopItem(item) {
 }
 
 export function activeBoostText(extra) {
+  export function stealFromPlayer(mineIdx, preferGold) {
+  if (preferGold && state.gold > 0) {
+    const amt = Math.min(state.gold, 2 + mineIdx * 2);
+    state.gold -= amt;
+    saveState();
+    return `${amt}g`;
+  }
+  let best = null, bestAmt = 0;
+  Object.keys(GEMS).forEach((q) => {
+    if (state.gems[q] > bestAmt) { best = q; bestAmt = state.gems[q]; }
+  });
+  if (!best) return null;
+  const amt = Math.min(bestAmt, 25 + mineIdx * 35);
+  state.gems[best] -= amt;
+  saveState();
+  return `${amt} ${GEMS[best].name}`;
+}
+
+export function applyKnockoutPenalty() {
+  Object.keys(GEMS).forEach((q) => { state.gems[q] = Math.floor(state.gems[q] * 0.85); });
+  saveState();
+}
+
   const now = Date.now(), parts = [];
   if (extra) parts.push(extra);
   if (now < state.boosts.speedUntil) parts.push(`2× Spd ${Math.ceil((state.boosts.speedUntil - now) / 1000)}s`);
