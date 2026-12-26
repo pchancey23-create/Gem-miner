@@ -34,28 +34,28 @@ export const MINERS = [
   { name: 'Uranium Titan',       cost: 13600, spd: 3.0,  gems: 3.0,  hp: 230, vis: 2.2, suit: '#3f6212', sleeve: '#111827', hat: '#a3ff00', aura: 'rgba(163,255,0,0.42)' }
 ];
 
-// 20 3D Colony Island Buildings & Amenities (starts at 1,000 Gold, upgradeable Lv 1..5)
+// 20 3D Anime Colony Island Buildings & Amenities (doubled prices starting at 2,000 Gold; upgrades double per level)
 export const COLONY_BUILDINGS = [
-  { id: 'camp',       name: 'Campfire & Tents',   cat: 'Housing',   cost: 1000,  pos: [-3.8, -1.8], gpm: 3,   pop: 5,  spd: 0,    sell: 0,    hp: 5,  gem: 0,    desc: 'Warm starter camp for your first colonists' },
-  { id: 'lumber',     name: 'Lumber Mill',        cat: 'Industry',  cost: 1200,  pos: [-5.4,  1.2], gpm: 4,   pop: 4,  spd: 0.05, sell: 0,    hp: 0,  gem: 0,    desc: '+5% Mine Speed per level & timber income' },
-  { id: 'water',      name: 'Water Tower & Well', cat: 'Amenity',   cost: 1500,  pos: [-1.8, -4.4], gpm: 3,   pop: 10, spd: 0,    sell: 0,    hp: 15, gem: 0,    desc: 'Fresh water · +15 Max HP & +10 Pop per level' },
-  { id: 'cottages',   name: 'Miner Cottages',     cat: 'Housing',   cost: 1800,  pos: [-4.6, -4.2], gpm: 6,   pop: 16, spd: 0,    sell: 0,    hp: 0,  gem: 0,    desc: 'Cozy village homes · +16 Pop & +6g/min' },
-  { id: 'store',      name: 'General Store',      cat: 'Commerce',  cost: 2200,  pos: [-2.2,  3.2], gpm: 8,   pop: 6,  spd: 0,    sell: 0.05, hp: 0,  gem: 0,    desc: '+5% Gem Sell Gold per level & +8g/min' },
-  { id: 'forge',      name: 'Blacksmith Forge',   cat: 'Industry',  cost: 2600,  pos: [ 2.6, -2.2], gpm: 7,   pop: 6,  spd: 0.08, sell: 0,    hp: 10, gem: 0,    desc: '+8% Mining & Combat Power per level' },
-  { id: 'farm',       name: 'Hydroponic Farm',    cat: 'Amenity',   cost: 3000,  pos: [-6.4, -1.6], gpm: 9,   pop: 22, spd: 0,    sell: 0,    hp: 20, gem: 0,    desc: 'Glass greenhouse · +20 Max HP & +22 Pop' },
-  { id: 'wind',       name: 'Wind Turbine Array', cat: 'Power',     cost: 3500,  pos: [ 5.8, -4.5], gpm: 11,  pop: 4,  spd: 0.08, sell: 0,    hp: 0,  gem: 0,    desc: 'Spinning clean energy · +8% Mine Speed' },
-  { id: 'lighthouse', name: 'Harbor Lighthouse',  cat: 'Amenity',   cost: 4200,  pos: [ 7.6,  5.2], gpm: 14,  pop: 10, spd: 0,    sell: 0.08, hp: 0,  gem: 0,    desc: 'Rotating beacon & pier · +8% Sell Gold' },
-  { id: 'clinic',     name: 'Colony Clinic',      cat: 'Amenity',   cost: 5000,  pos: [ 1.2,  4.4], gpm: 10,  pop: 18, spd: 0,    sell: 0,    hp: 35, gem: 0,    desc: 'Medical center · +35 Max HP per level' },
-  { id: 'saloon',     name: 'Tavern & Saloon',    cat: 'Leisure',   cost: 6000,  pos: [-0.8,  5.8], gpm: 18,  pop: 24, spd: 0,    sell: 0.04, hp: 0,  gem: 0,    desc: 'Lively nightspot · +18g/min & +24 Pop' },
-  { id: 'refinery',   name: 'Gem Refinery',       cat: 'Industry',  cost: 7500,  pos: [ 5.2, -1.4], gpm: 20,  pop: 10, spd: 0,    sell: 0.12, hp: 0,  gem: 0.08, desc: '+12% Gem Sell & +8% Gem Drops per level' },
-  { id: 'fort',       name: 'Watchtower & Fort',  cat: 'Defense',   cost: 9000,  pos: [-5.6,  4.6], gpm: 16,  pop: 14, spd: 0.10, sell: 0,    hp: 35, gem: 0,    desc: '+10% Combat/Mine Speed & +35 Max HP' },
-  { id: 'solar',      name: 'Solar Power Plant',  cat: 'Power',     cost: 11000, pos: [ 3.2, -5.8], gpm: 26,  pop: 8,  spd: 0.12, sell: 0,    hp: 0,  gem: 0,    desc: 'High-output grid · +12% Mine Speed & +26g/min' },
-  { id: 'bank',       name: 'Grand Bank & Vault', cat: 'Commerce',  cost: 14000, pos: [ 3.8,  2.2], gpm: 38,  pop: 14, spd: 0,    sell: 0.15, hp: 0,  gem: 0,    desc: 'Gold bullion vault · +15% Sell & +38g/min' },
-  { id: 'resort',     name: 'Beach Resort & Pool',cat: 'Leisure',   cost: 18000, pos: [-3.4,  6.4], gpm: 48,  pop: 45, spd: 0,    sell: 0.06, hp: 25, gem: 0,    desc: 'Luxury island getaway · +48g/min & +45 Pop' },
-  { id: 'academy',    name: 'Research Academy',   cat: 'Science',   cost: 24000, pos: [ 0.2, -6.2], gpm: 55,  pop: 30, spd: 0.14, sell: 0,    hp: 0,  gem: 0.14, desc: 'Observatory dome · +14% Speed & +14% Gems' },
-  { id: 'palace',     name: 'Grand Casino Palace',cat: 'Leisure',   cost: 32000, pos: [ 6.2,  1.6], gpm: 78,  pop: 50, spd: 0,    sell: 0.18, hp: 0,  gem: 0,    desc: 'Vegas flagship · +78g/min & +18% Sell Gold' },
-  { id: 'spaceport',  name: 'Colony Spaceport',   cat: 'Science',   cost: 45000, pos: [-7.2, -4.4], gpm: 115, pop: 40, spd: 0.15, sell: 0,    hp: 0,  gem: 0.20, desc: 'Orbital rocket pad · +115g/min & +20% Gems' },
-  { id: 'citadel',    name: 'Capitol Citadel',    cat: 'Landmark',  cost: 65000, pos: [ 0.0, -0.4], gpm: 180, pop: 80, spd: 0.20, sell: 0.25, hp: 60, gem: 0.25, desc: 'Golden crown landmark · Massive boost to all stats!' }
+  { id: 'camp',       name: 'Campfire & Tents',   cat: 'Housing',   cost: 2000,   pos: [-3.8, -1.8], gpm: 3,   pop: 5,  spd: 0,    sell: 0,    hp: 5,  gem: 0,    desc: 'Warm starter camp for your first colonists' },
+  { id: 'lumber',     name: 'Lumber Mill',        cat: 'Industry',  cost: 2400,   pos: [-5.4,  1.2], gpm: 4,   pop: 4,  spd: 0.05, sell: 0,    hp: 0,  gem: 0,    desc: '+5% Mine Speed per level & timber income' },
+  { id: 'water',      name: 'Water Tower & Well', cat: 'Amenity',   cost: 3000,   pos: [-1.8, -4.4], gpm: 3,   pop: 10, spd: 0,    sell: 0,    hp: 15, gem: 0,    desc: 'Fresh water · +15 Max HP & +10 Pop per level' },
+  { id: 'cottages',   name: 'Miner Cottages',     cat: 'Housing',   cost: 3600,   pos: [-4.6, -4.2], gpm: 6,   pop: 16, spd: 0,    sell: 0,    hp: 0,  gem: 0,    desc: 'Cozy village homes · +16 Pop & +6g/min' },
+  { id: 'store',      name: 'General Store',      cat: 'Commerce',  cost: 4400,   pos: [-2.2,  3.2], gpm: 8,   pop: 6,  spd: 0,    sell: 0.05, hp: 0,  gem: 0,    desc: '+5% Gem Sell Gold per level & +8g/min' },
+  { id: 'forge',      name: 'Blacksmith Forge',   cat: 'Industry',  cost: 5200,   pos: [ 2.6, -2.2], gpm: 7,   pop: 6,  spd: 0.08, sell: 0,    hp: 10, gem: 0,    desc: '+8% Mining & Combat Power per level' },
+  { id: 'farm',       name: 'Hydroponic Farm',    cat: 'Amenity',   cost: 6000,   pos: [-6.4, -1.6], gpm: 9,   pop: 22, spd: 0,    sell: 0,    hp: 20, gem: 0,    desc: 'Glass greenhouse · +20 Max HP & +22 Pop' },
+  { id: 'wind',       name: 'Wind Turbine Array', cat: 'Power',     cost: 7000,   pos: [ 5.8, -4.5], gpm: 11,  pop: 4,  spd: 0.08, sell: 0,    hp: 0,  gem: 0,    desc: 'Spinning clean energy · +8% Mine Speed' },
+  { id: 'lighthouse', name: 'Harbor Lighthouse',  cat: 'Amenity',   cost: 8400,   pos: [ 7.6,  5.2], gpm: 14,  pop: 10, spd: 0,    sell: 0.08, hp: 0,  gem: 0,    desc: 'Rotating beacon & pier · +8% Sell Gold' },
+  { id: 'clinic',     name: 'Colony Clinic',      cat: 'Amenity',   cost: 10000,  pos: [ 1.2,  4.4], gpm: 10,  pop: 18, spd: 0,    sell: 0,    hp: 35, gem: 0,    desc: 'Medical center · +35 Max HP per level' },
+  { id: 'saloon',     name: 'Tavern & Izakaya',   cat: 'Leisure',   cost: 12000,  pos: [-0.8,  5.8], gpm: 18,  pop: 24, spd: 0,    sell: 0.04, hp: 0,  gem: 0,    desc: 'Lively lantern tavern · +18g/min & +24 Pop' },
+  { id: 'refinery',   name: 'Gem Refinery',       cat: 'Industry',  cost: 15000,  pos: [ 5.2, -1.4], gpm: 20,  pop: 10, spd: 0,    sell: 0.12, hp: 0,  gem: 0.08, desc: '+12% Gem Sell & +8% Gem Drops per level' },
+  { id: 'fort',       name: 'Samurai Watchtower', cat: 'Defense',   cost: 18000,  pos: [-5.6,  4.6], gpm: 16,  pop: 14, spd: 0.10, sell: 0,    hp: 35, gem: 0,    desc: '+10% Combat/Mine Speed & +35 Max HP' },
+  { id: 'solar',      name: 'Solar Power Plant',  cat: 'Power',     cost: 22000,  pos: [ 3.2, -5.8], gpm: 26,  pop: 8,  spd: 0.12, sell: 0,    hp: 0,  gem: 0,    desc: 'High-output grid · +12% Mine Speed & +26g/min' },
+  { id: 'bank',       name: 'Grand Bank & Vault', cat: 'Commerce',  cost: 28000,  pos: [ 3.8,  2.2], gpm: 38,  pop: 14, spd: 0,    sell: 0.15, hp: 0,  gem: 0,    desc: 'Gold bullion vault · +15% Sell & +38g/min' },
+  { id: 'resort',     name: 'Onsen Beach Resort', cat: 'Leisure',   cost: 36000,  pos: [-3.4,  6.4], gpm: 48,  pop: 45, spd: 0,    sell: 0.06, hp: 25, gem: 0,    desc: 'Luxury hot-spring resort · +48g/min & +45 Pop' },
+  { id: 'academy',    name: 'Research Academy',   cat: 'Science',   cost: 48000,  pos: [ 0.2, -6.2], gpm: 55,  pop: 30, spd: 0.14, sell: 0,    hp: 0,  gem: 0.14, desc: 'Observatory dome · +14% Speed & +14% Gems' },
+  { id: 'palace',     name: 'Grand Casino Palace',cat: 'Leisure',   cost: 64000,  pos: [ 6.2,  1.6], gpm: 78,  pop: 50, spd: 0,    sell: 0.18, hp: 0,  gem: 0,    desc: 'Vegas flagship · +78g/min & +18% Sell Gold' },
+  { id: 'spaceport',  name: 'Colony Spaceport',   cat: 'Science',   cost: 90000,  pos: [-7.2, -4.4], gpm: 115, pop: 40, spd: 0.15, sell: 0,    hp: 0,  gem: 0.20, desc: 'Orbital rocket pad · +115g/min & +20% Gems' },
+  { id: 'citadel',    name: 'Pagoda Citadel',     cat: 'Landmark',  cost: 130000, pos: [ 0.0, -0.4], gpm: 180, pop: 80, spd: 0.20, sell: 0.25, hp: 60, gem: 0.25, desc: 'Golden multi-tier castle · Massive boost to all stats!' }
 ];
 
 export const SHOP_ITEMS = [
@@ -127,9 +127,10 @@ export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1;
 export function prestigeMult() { return 1 + state.prestige * 0.25; }
 export function activeMiner() { return MINERS[state.currentMiner] || MINERS[0]; }
 
+// Doubled upgrade progression: Lv1 = base, Lv2 = 2x, Lv3 = 4x, Lv4 = 8x, Lv5 = 16x
 export function colonyBuildingCost(b) {
   const lvl = state.colony[b.id] || 0;
-  return Math.round(b.cost * Math.pow(1.65, lvl));
+  return Math.round(b.cost * Math.pow(2, lvl));
 }
 
 export function getColonySummary() {
@@ -251,7 +252,8 @@ export function getStats() {
   return {
     mineTimeMs: Math.max(65, Math.round(MINES[state.currentMine].mineMs / pickPower)),
     bossDps: 28 * pickPower,
-    moveDelayMs: Math.max(50, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult * Math.sqrt(miner.spd)))),
+    // Initial miner movement slowed by half (480ms base instead of 240ms)
+    moveDelayMs: Math.max(85, Math.round(480 / ((1 + state.upgrades.boots * 0.25) * spdMult * Math.sqrt(miner.spd)))),
     visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus,
     maxHp: 50 + (state.upgrades.pick + state.upgrades.boots + state.upgrades.helmet) * 10 + miner.hp + col.hp
   };
