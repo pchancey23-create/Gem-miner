@@ -24,21 +24,23 @@ const panel = document.getElementById('panel');
 muteBtn.textContent = muted ? '🔇' : '🔊';
 muteBtn.addEventListener('click', () => { muteBtn.textContent = toggleMute() ? '🔇' : '🔊'; });
 
-const GRID = 11, CENTER = 5;
+// Bigger 21x21 Tunnel & Cavern Mine!
+const GRID = 21, CENTER = 10;
 const view3d = new Mine3DRenderer(canvas, fxCanvas, GRID);
 window.addEventListener('resize', () => view3d.resize());
 
-let map = [], player = { x: CENTER, y: CENTER };
-let visX = CENTER, visY = CENTER, shakeAmt = 0;
-let hp = getStats().maxHp;
+let map = [], elev = [], player = { x: CENTER, y: CENTER };
+let visX = CENTER, visY = CENTER, visElev = 0, shakeAmt = 0;
+let hp = getStats().maxHp, keysHeld = 0;
 let facing = 'down', stepPhase = 0;
 let heldDir = null, lastMove = 0, stunUntil = 0;
 let digging = null, boss = null, puzzleOpen = false;
 const enemies = [], floats = [];
 let enemyId = 1, activeTab = 'island', lastFrame = performance.now();
 
-function addFloat(wx, wz, text, color, life = 50, wy = 1.1) {
-  floats.push({ wx, wy, wz, text, color, life });
+function addFloat(wx, wz, text, color, life = 55, wy = 1.15) {
+  const el = elev[Math.round(wz)]?.[Math.round(wx)] || 0;
+  floats.push({ wx, wy: wy + el * 0.72, wz, text, color, life });
 }
 
 function countRocks() {
@@ -47,34 +49,117 @@ function countRocks() {
   return n;
 }
 
+function canStepElev(x1, y1, x2, y2) {
+  if (elev[y1][x1] === elev[y2][x2]) return true;
+  const t1 = map[y1][x1], t2 = map[y2][x2];
+  return t1 === 6 || t1 === 7 || t2 === 6 || t2 === 7;
+}
+
 function generateFloor() {
-  map = Array.from({ length: GRID }, () =>
-    Array.from({ length: GRID }, () => {
-      const r = Math.random();
-      return r < 0.04 ? 3 : r < 0.22 ? 2 : 1;
-    })
-  );
-  player = { x: CENTER, y: CENTER };
-  visX = CENTER; visY = CENTER;
-  hp = getStats().maxHp;
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) map[CENTER + dy][CENTER + dx] = 0;
+  map = Array.from({ length: GRID }, () => Array(GRID).fill(5));
+  elev = Array.from({ length: GRID }, () => Array(GRID).fill(0));
+  keysHeld = 0;
+
+  const carve = (x, y, val = 0) => {
+    if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) map[y][x] = val;
+  };
+  const carveRoom = (cx, cy, rx, ry, el = 0) => {
+    for (let y = cy - ry; y <= cy + ry; y++) {
+      for (let x = cx - rx; x <= cx + rx; x++) {
+        if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) {
+          map[y][x] = 0;
+          elev[y][x] = el;
+        }
+      }
+    }
+  };
+  const carveTunnel = (x1, y1, x2, y2) => {
+    let cx = x1, cy = y1;
+    while (cx !== x2) { carve(cx, cy, 0); cx += Math.sign(x2 - cx); }
+    while (cy !== y2) { carve(cx, cy, 0); cy += Math.sign(y2 - cy); }
+    carve(x2, y2, 0);
+  };
+
+  carveRoom(CENTER, CENTER, 2, 2, 0);
+
+  const rooms = [
+    { x: 4,  y: 4,  rx: 2, ry: 2, el: 1, access: 'ramp' },
+    { x: 16, y: 4,  rx: 2, ry: 2, el: 1, access: 'ladder' },
+    { x: 4,  y: 16, rx: 2, ry: 2, el: 0, locked: true },
+    { x: 16, y: 16, rx: 2, ry: 2, el: 0, locked: true },
+    { x: 10, y: 3,  rx: 1, ry: 1, el: 0, deadEnd: true },
+    { x: 3,  y: 10, rx: 1, ry: 1, el: 0, deadEnd: true },
+    { x: 17, y: 10, rx: 1, ry: 1, el: 0, deadEnd: true },
+    { x: 10, y: 17, rx: 1, ry: 1, el: 0, deadEnd: true }
+  ];
+
+  carveTunnel(CENTER, CENTER, 10, 3);
+  carveTunnel(CENTER, CENTER, 3, 10);
+  carveTunnel(CENTER, CENTER, 17, 10);
+  carveTunnel(CENTER, CENTER, 10, 17);
+
+  // NW Elevated Terrace via Sloped 3D Ramp (6)
+  carveTunnel(4, 10, 4, 7);
+  carveRoom(4, 4, 2, 2, 1);
+  map[6][4] = 6;
+  elev[6][4] = 0;
+
+  // NE Elevated Terrace via Short 3D Ladder (7)
+  carveTunnel(16, 10, 16, 7);
+  carveRoom(16, 4, 2, 2, 1);
+  map[6][16] = 7;
+  elev[6][16] = 0;
+
+  // SW & SE Locked Vault Chambers sealed by Locked Doors (8)
+  carveTunnel(4, 10, 4, 13);
+  carveRoom(4, 16, 2, 2, 0);
+  map[14][4] = 8;
+
+  carveTunnel(16, 10, 16, 13);
+  carveRoom(16, 16, 2, 2, 0);
+  map[14][16] = 8;
+
+  rooms.filter((r) => r.deadEnd).forEach((r) => carveRoom(r.x, r.y, r.rx, r.ry, 0));
+
+  // Place 2 Glowing Golden Mine Keys (9) in reachable dead-ends / elevated terraces
+  const keySpots = [[3, 10], [17, 10], [10, 3], [4, 3], [16, 3]].sort(() => Math.random() - 0.5);
+  map[keySpots[0][1]][keySpots[0][0]] = 9;
+  map[keySpots[1][1]][keySpots[1][0]] = 9;
+
+  // Scatter Mineable Ore Clusters inside chambers & dead-ends
+  const placeCluster = (cx, cy, count, rich = false) => {
+    let placed = 0;
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        if (placed >= count) return;
+        const rx = cx + dx, ry = cy + dy;
+        if (map[ry]?.[rx] === 0 && Math.hypot(rx - CENTER, ry - CENTER) >= 3 && Math.random() < 0.65) {
+          const r = Math.random();
+          map[ry][rx] = rich ? (r < 0.35 ? 3 : 2) : (r < 0.14 ? 3 : r < 0.45 ? 2 : 1);
+          placed++;
+        }
+      }
+    }
+  };
+  placeCluster(4, 4, 6, false);
+  placeCluster(16, 4, 6, false);
+  placeCluster(4, 16, 6, true);
+  placeCluster(16, 16, 6, true);
+  placeCluster(10, 17, 3, false);
+  placeCluster(10, 3, 2, false);
 
   const cur = state.currentMine;
   if (cur < MINES.length - 1 && !state.solvedPuzzles.includes(cur)) {
-    const spots = [];
-    for (let y = 1; y < GRID - 1; y++) {
-      for (let x = 1; x < GRID - 1; x++) {
-        if (Math.hypot(x - CENTER, y - CENTER) >= 3) spots.push([x, y]);
-      }
-    }
-    const [sx, sy] = spots[Math.floor(Math.random() * spots.length)];
-    map[sy][sx] = 4;
+    map[17][17] = 4;
   }
 
+  player = { x: CENTER, y: CENTER };
+  visX = CENTER; visY = CENTER; visElev = 0;
+  hp = getStats().maxHp;
   digging = null; boss = null; stunUntil = 0; puzzleOpen = false;
   enemies.length = 0;
   view3d.clearBoss();
-  view3d.syncMap(map, MINES[state.currentMine]);
+  view3d.syncMap(map, elev, MINES[state.currentMine]);
 }
 
 function launchUpkeep(targetMineIdx) {
@@ -132,8 +217,8 @@ function triggerShrinePuzzle(sx, sy, now) {
       const res = markPuzzleSolved(cur);
       sfx.shrine();
       shakeAmt = 8;
-      view3d.spawnParticles(sx, sy, '#c084fc', 20);
-      view3d.spawnParticles(sx, sy, '#fbbf24', 16);
+      view3d.spawnParticles(sx, sy, '#c084fc', 20, elev[sy][sx]);
+      view3d.spawnParticles(sx, sy, '#fbbf24', 16, elev[sy][sx]);
       if (res.unlockedIdx != null) {
         launchUpkeep(res.unlockedIdx);
         return;
@@ -164,7 +249,7 @@ function spawnEnemy(x, y, now) {
 
 function spawnBoss(now) {
   const mine = MINES[state.currentMine];
-  if (player.x === CENTER && player.y === CENTER) { player.y = Math.min(GRID - 1, CENTER + 2); visY = player.y; }
+  if (player.x === CENTER && player.y === CENTER) { player.y = Math.min(GRID - 2, CENTER + 2); visY = player.y; }
   boss = {
     x: CENTER, y: CENTER, hp: mine.bossHp, maxHp: mine.bossHp,
     nextAttack: now + 2600, charging: false, chargeStart: 0, chargeMs: 1200,
@@ -172,7 +257,7 @@ function spawnBoss(now) {
   };
   sfx.bossSlam();
   shakeAmt = 10;
-  view3d.spawnParticles(CENTER, CENTER, mine.vein, 24);
+  view3d.spawnParticles(CENTER, CENTER, mine.vein, 24, 0);
   addFloat(CENTER, CENTER, 'FINAL FLOOR BOSS AWAKENED!', '#ef4444', 75, 1.5);
 }
 
@@ -181,10 +266,10 @@ function dropShieldRocks(count) {
   let placed = 0;
   for (const [dx, dy] of dirs.sort(() => Math.random() - 0.5)) {
     const rx = boss.x + dx, ry = boss.y + dy;
-    if (rx >= 0 && rx < GRID && ry >= 0 && ry < GRID && !(rx === player.x && ry === player.y) && map[ry][rx] === 0) {
+    if (rx >= 1 && rx < GRID - 1 && ry >= 1 && ry < GRID - 1 && !(rx === player.x && ry === player.y) && map[ry][rx] === 0) {
       map[ry][rx] = 1;
-      view3d.addTileMesh(rx, ry, 1);
-      view3d.spawnParticles(rx, ry, '#94a3b8', 6);
+      view3d.addTileMesh(rx, ry, 1, elev[ry][rx]);
+      view3d.spawnParticles(rx, ry, '#94a3b8', 6, elev[ry][rx]);
       if (++placed >= count) break;
     }
   }
@@ -215,18 +300,17 @@ function updateHud() {
   let status;
   if (activeTab === 'island') {
     status = 'Build your 3D Anime Colony Island with Gold from the Mines & Casino!';
-  } else if (state.stats.rocksMined < 3 && state.gold === 0) {
-    status = 'Tip: Drag green thumbstick into 3D rocks to mine!';
   } else if (boss) {
-    status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Dodge red ring!)`;
+    status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Return to Center & dodge red ring!)`;
   } else {
     const shrineHint = cur < MINES.length - 1
-      ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Find Shrine')
-      : 'Peak Mine';
-    const floorTag = fl < maxF ? `Floor ${fl}/${maxF}` : `FINAL FLOOR ${fl}/${maxF}`;
+      ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Shrine')
+      : 'Peak';
+    const keyTag = `🔑${keysHeld}`;
+    const floorTag = fl < maxF ? `F${fl}/${maxF}` : `FINAL F${fl}/${maxF}`;
     status = enemies.length > 0
-      ? `⚔️ ${enemies.length} enemy · ${floorTag} · Rocks: ${countRocks()} · ${shrineHint}`
-      : `${floorTag} · Rocks: ${countRocks()} · ${shrineHint}`;
+      ? `⚔️${enemies.length} · ${floorTag} · Ore: ${countRocks()} · ${keyTag} · ${shrineHint}`
+      : `${floorTag} · Ore left: ${countRocks()} · ${keyTag} · ${shrineHint}`;
   }
   boostBar.textContent = activeBoostText(status);
 }
@@ -432,15 +516,17 @@ function loop(now) {
   const livePlay = !puzzleOpen;
   let digPct = 0;
 
+  const targetElev = map[player.y]?.[player.x] === 6 || map[player.y]?.[player.x] === 7 ? 0.5 : (elev[player.y]?.[player.x] || 0);
   visX += (player.x - visX) * Math.min(1, dt * 15);
   visY += (player.y - visY) * Math.min(1, dt * 15);
+  visElev += (targetElev - visElev) * Math.min(1, dt * 12);
   if (shakeAmt > 0.2) shakeAmt *= 0.85; else shakeAmt = 0;
 
   if (livePlay) {
     for (const e of enemies) {
       if (e.hitFlash > 0) e.hitFlash--;
       const dist = Math.abs(e.x - player.x) + Math.abs(e.y - player.y);
-      if (dist === 1) {
+      if (dist === 1 && canStepElev(e.x, e.y, player.x, player.y)) {
         if (now >= e.nextAtk) {
           e.nextAtk = now + e.atkMs;
           const stolen = stealFromPlayer(state.currentMine, e.preferGold);
@@ -453,7 +539,9 @@ function loop(now) {
         for (const [mx, my] of tries) {
           if (mx === 0 && my === 0) continue;
           const nx = e.x + mx, ny = e.y + my;
-          const blocked = map[ny]?.[nx] !== 0 || (boss && boss.x === nx && boss.y === ny) || enemies.some((o) => o !== e && o.x === nx && o.y === ny);
+          const t = map[ny]?.[nx];
+          const walkable = t === 0 || t === 6 || t === 7;
+          const blocked = !walkable || !canStepElev(e.x, e.y, nx, ny) || (boss && boss.x === nx && boss.y === ny) || enemies.some((o) => o !== e && o.x === nx && o.y === ny);
           if (!blocked) { e.x = nx; e.y = ny; break; }
         }
       }
@@ -468,13 +556,15 @@ function loop(now) {
       boss.charging = false; boss.nextAttack = now + 3200;
       sfx.bossSlam();
       shakeAmt = 10;
-      view3d.spawnParticles(boss.x, boss.y, '#ef4444', 18);
+      view3d.spawnParticles(boss.x, boss.y, '#ef4444', 18, 0);
       if (Math.hypot(player.x - boss.x, player.y - boss.y) <= boss.blastRadius) {
         const kx = Math.sign(player.x - boss.x) || 0, ky = Math.sign(player.y - boss.y) || 1;
-        player.x = Math.max(0, Math.min(GRID - 1, player.x + kx * 2));
-        player.y = Math.max(0, Math.min(GRID - 1, player.y + ky * 2));
-        map[player.y][player.x] = 0;
-        view3d.removeTile(player.x, player.y);
+        const nx = Math.max(1, Math.min(GRID - 2, player.x + kx * 2));
+        const ny = Math.max(1, Math.min(GRID - 2, player.y + ky * 2));
+        if (map[ny][nx] !== 5 && map[ny][nx] !== 8) {
+          player.x = nx; player.y = ny;
+          if (map[ny][nx] >= 1 && map[ny][nx] <= 3) { map[ny][nx] = 0; view3d.removeTile(nx, ny); }
+        }
         stunUntil = now + 1100;
         boss.hp = Math.min(boss.maxHp, boss.hp + boss.maxHp * 0.12);
         dropShieldRocks(2);
@@ -490,7 +580,9 @@ function loop(now) {
     const tx = player.x + dx, ty = player.y + dy;
     if (tx >= 0 && tx < GRID && ty >= 0 && ty < GRID) {
       const targetEnemy = enemies.find((e) => e.x === tx && e.y === ty);
-      if (targetEnemy) {
+      const tile = map[ty][tx];
+
+      if (targetEnemy && canStepElev(player.x, player.y, tx, ty)) {
         digging = null;
         digPct = (now * 0.005) % 1;
         if (Math.random() < 0.15) sfx.hitEnemy();
@@ -500,7 +592,7 @@ function loop(now) {
           enemies.splice(enemies.indexOf(targetEnemy), 1);
           state.stats.enemiesSlain++; saveState();
           sfx.veinBreak();
-          view3d.spawnParticles(tx, ty, '#ef4444', 16);
+          view3d.spawnParticles(tx, ty, '#ef4444', 16, elev[ty][tx]);
           const drop = rollGemDrop(2);
           hp = Math.min(stats.maxHp, hp + 6);
           addFloat(tx, ty, `SLAIN! +${drop.qty} ${GEMS[drop.quality].name}`, '#00ff88', 55);
@@ -516,8 +608,8 @@ function loop(now) {
         if (boss.hp <= 0) {
           sfx.jackpot();
           shakeAmt = 14;
-          view3d.spawnParticles(boss.x, boss.y, '#fbbf24', 28);
-          view3d.spawnParticles(boss.x, boss.y, mine.vein, 20);
+          view3d.spawnParticles(boss.x, boss.y, '#fbbf24', 28, 0);
+          view3d.spawnParticles(boss.x, boss.y, mine.vein, 20, 0);
           const drop = rollGemDrop(3);
           const res = clearCurrentMine();
           hp = stats.maxHp;
@@ -531,30 +623,54 @@ function loop(now) {
             addFloat(CENTER, CENTER, `+${res.bonusGold}g & +${drop.qty} ${GEMS[drop.quality].name}`, '#fbbf24', 95, 1.1);
           }
         }
-      } else if (map[ty][tx] === 4) {
+      } else if (tile === 5 || !canStepElev(player.x, player.y, tx, ty)) {
+        digging = null;
+      } else if (tile === 8) {
+        digging = null;
+        if (keysHeld > 0) {
+          keysHeld--;
+          map[ty][tx] = 0;
+          view3d.removeTile(tx, ty);
+          sfx.jackpot();
+          shakeAmt = 7;
+          view3d.spawnParticles(tx, ty, '#fde047', 22, elev[ty][tx]);
+          addFloat(tx, ty, '🔓 VAULT UNLOCKED!', '#fde047', 65);
+        } else if (now - lastMove >= 650) {
+          lastMove = now;
+          sfx.hurt();
+          addFloat(tx, ty, '🔒 Need a 🔑 Mine Key!', '#fbbf24', 55);
+        }
+      } else if (tile === 4) {
         digging = null;
         triggerShrinePuzzle(tx, ty, now);
-      } else if (map[ty][tx] === 0) {
+      } else if (tile === 0 || tile === 6 || tile === 7 || tile === 9) {
         digging = null;
         if (now - lastMove >= stats.moveDelayMs) {
           player.x = tx; player.y = ty; lastMove = now; stepPhase += 1.4;
+          if (tile === 9) {
+            map[ty][tx] = 0;
+            view3d.removeTile(tx, ty);
+            keysHeld++;
+            sfx.jackpot();
+            view3d.spawnParticles(tx, ty, '#fde047', 16, elev[ty][tx]);
+            addFloat(tx, ty, `🔑 FOUND MINE KEY! (${keysHeld})`, '#fde047', 65);
+          }
         }
       } else {
         if (!digging || digging.x !== tx || digging.y !== ty) {
-          const mult = map[ty][tx] === 3 ? 2.5 : 1;
+          const mult = tile === 3 ? 2.5 : 1;
           digging = { x: tx, y: ty, start: now, duration: stats.mineTimeMs * mult };
         } else if (now - digging.start >= digging.duration) {
-          const tileType = map[ty][tx];
           map[ty][tx] = 0;
           view3d.removeTile(tx, ty);
-          const drop = rollGemDrop(tileType);
-          if (tileType === 3) { sfx.jackpot(); shakeAmt = 9; }
-          else if (tileType === 2) sfx.veinBreak();
+          const drop = rollGemDrop(tile);
+          if (tile === 3) { sfx.jackpot(); shakeAmt = 9; }
+          else if (tile === 2) sfx.veinBreak();
           else sfx.rockBreak();
-          view3d.spawnParticles(tx, ty, tileType === 3 ? '#fbbf24' : tileType === 2 ? mine.vein : '#7a8294', tileType === 3 ? 20 : 10);
+          view3d.spawnParticles(tx, ty, tile === 3 ? '#fbbf24' : tile === 2 ? mine.vein : '#7a8294', tile === 3 ? 20 : 10, elev[ty][tx]);
           addFloat(tx, ty, `${drop.jackpot ? 'JACKPOT! ' : ''}+${drop.qty} ${GEMS[drop.quality].name}`, drop.jackpot ? '#fbbf24' : GEMS[drop.quality].color, drop.jackpot ? 65 : 45);
           digging = null;
-          if (!boss && enemies.length < 3 && Math.random() < 0.12) spawnEnemy(tx, ty, now);
+          if (!boss && enemies.length < 4 && Math.random() < 0.16) spawnEnemy(tx, ty, now);
           if (!boss && countRocks() === 0) handleFloorCleared(now);
         }
       }
@@ -566,7 +682,7 @@ function loop(now) {
   if (digging) digPct = Math.min(1, (now - digging.start) / digging.duration);
 
   view3d.render({
-    visX, visY, facing, stepPhase, digPct, digging, boss, enemies,
+    visX, visY, visElev, facing, stepPhase, digPct, digging, boss, enemies,
     mine, miner: activeMiner(), upgrades: state.upgrades,
     hasDrone: state.perks.drone, stunned, visRadius: stats.visRadius,
     shakeAmt, floats, now
