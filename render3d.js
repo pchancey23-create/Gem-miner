@@ -55,7 +55,6 @@ export class Mine3DRenderer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.38;
 
-    // Bright, vivid underground mine lighting
     this.hemi = new THREE.HemisphereLight(0xdbeafe, 0x475569, 1.35);
     this.scene.add(this.hemi);
 
@@ -63,11 +62,9 @@ export class Mine3DRenderer {
     this.dirLight.position.set(8, 18, 10);
     this.scene.add(this.dirLight);
 
-    // Bright Miner Headlamp PointLight
     this.headlamp = new THREE.PointLight(0xfff7d6, 5.2, 12, 1.1);
     this.scene.add(this.headlamp);
 
-    // Textured Cavern Floor
     const floorGeo = new THREE.PlaneGeometry(gridSize + 6, gridSize + 6);
     const floorMat = new THREE.MeshStandardMaterial({
       map: makeFloorTexture(),
@@ -81,7 +78,6 @@ export class Mine3DRenderer {
 
     this._buildMineShaftProps();
 
-    // Reusable geometries
     this.rockGeo = new THREE.BoxGeometry(0.94, 0.86, 0.94);
     this.capGeo = new THREE.DodecahedronGeometry(0.46, 0);
     this.crystalGeo = new THREE.OctahedronGeometry(0.24, 0);
@@ -109,12 +105,10 @@ export class Mine3DRenderer {
     const lanternMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 1.5 });
     const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
 
-    // Wooden spawn-shaft floor planks at center (5, 5)
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.06, 3.1), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }));
     shaft.position.set(5, 0.02, 5);
     this.scene.add(shaft);
 
-    // Steel Minecart Rail Tracks running North-South & East-West across center
     const addTrack = (horizontal) => {
       for (let i = 0; i < this.GRID; i++) {
         const tie = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? 0.12 : 0.62, 0.04, horizontal ? 0.62 : 0.12), woodMat);
@@ -130,7 +124,6 @@ export class Mine3DRenderer {
     addTrack(true);
     addTrack(false);
 
-    // Timber Mine Support Arches & Glowing Hanging Lanterns framing the central shaft
     [[3.5, 3.5], [6.5, 3.5], [3.5, 6.5], [6.5, 6.5]].forEach(([px, pz]) => {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.85, 0.18), woodMat);
       post.position.set(px, 0.92, pz);
@@ -149,7 +142,6 @@ export class Mine3DRenderer {
     shaftLight.position.set(5, 2.2, 5);
     this.scene.add(shaftLight);
 
-    // Parked 3D Minecart filled with bright sparkling gems
     const cart = new THREE.Group();
     cart.position.set(4.05, 0.08, 4.05);
     cart.rotation.y = 0.7;
@@ -160,7 +152,6 @@ export class Mine3DRenderer {
     cart.add(body, gemPile);
     this.scene.add(cart);
 
-    // Perimeter Cavern Rock Walls enclosing the 11x11 mine
     for (let i = -1; i <= this.GRID; i++) {
       [[-1, i], [this.GRID, i], [i, -1], [i, this.GRID]].forEach(([wx, wz]) => {
         const w = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.65 + ((wx + wz) % 3) * 0.25, 1.05), wallMat);
@@ -345,29 +336,47 @@ export class Mine3DRenderer {
 
   _buildEnemyMesh(e) {
     const g = new THREE.Group();
+    const mat = (c, em = 0x000000, ei = 0.6) => new THREE.MeshStandardMaterial({ color: c, emissive: em, emissiveIntensity: em ? ei : 0, roughness: 0.55, metalness: 0.2 });
+
     if (e.kind === 'goblin') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.24), new THREE.MeshStandardMaterial({ color: 0x65a30d }));
-      body.position.y = 0.28;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshStandardMaterial({ color: 0x84cc16 }));
-      head.position.y = 0.58;
-      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
-      eyeL.position.set(-0.07, 0.60, 0.16);
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.12), mat(0x4d7c0f)); legL.position.set(-0.1, 0.11, 0);
+      const legR = legL.clone(); legR.position.x = 0.1;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.24), mat(0x65a30d)); body.position.y = 0.36;
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.09, 0.27), mat(0x78350f)); belt.position.y = 0.24;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), mat(0x84cc16)); head.position.set(0, 0.65, 0.03);
+      const earL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 5), mat(0x84cc16)); earL.position.set(-0.24, 0.69, 0); earL.rotation.z = 1.25;
+      const earR = earL.clone(); earR.position.x = 0.24; earR.rotation.z = -1.25;
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xff1e1e })); eyeL.position.set(-0.07, 0.68, 0.18);
       const eyeR = eyeL.clone(); eyeR.position.x = 0.07;
-      g.add(body, head, eyeL, eyeR);
+      const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.05), new THREE.MeshBasicMaterial({ color: 0xffffff })); teeth.position.set(0, 0.57, 0.19);
+      const armR = new THREE.Group(); armR.position.set(0.25, 0.44, 0.06); armR.name = 'swingArm';
+      const club = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.035, 0.48, 7), mat(0x92400e)); club.position.set(0, 0.16, 0.16); club.rotation.x = 0.9;
+      const spike = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), mat(0xe2e8f0)); spike.position.set(0, 0.28, 0.32);
+      armR.add(club, spike);
+      g.add(legL, legR, body, belt, head, earL, earR, eyeL, eyeR, teeth, armR);
     } else if (e.kind === 'golem') {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.72, 0.52), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
-      body.position.y = 0.42;
-      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.06), new THREE.MeshBasicMaterial({ color: 0xff7b00 }));
-      eyeL.position.set(-0.14, 0.58, 0.26);
-      const eyeR = eyeL.clone(); eyeR.position.x = 0.14;
-      g.add(body, eyeL, eyeR);
+      const torso = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), mat(0x475569)); torso.position.y = 0.54; torso.scale.set(1.1, 1.15, 0.9);
+      const magma = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.28, 0.38), mat(0xff6b00, 0xff5500, 1.2)); magma.position.set(0, 0.52, 0.18);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.28), mat(0x64748b)); head.position.set(0, 0.95, 0.08);
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.05), new THREE.MeshBasicMaterial({ color: 0xffaa00 })); eyeL.position.set(-0.08, 0.97, 0.22);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.08;
+      const shL = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), mat(0xff7b00, 0xff5500, 0.9)); shL.position.set(-0.44, 0.82, 0);
+      const shR = shL.clone(); shR.position.x = 0.44;
+      const fistL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.24), mat(0x64748b)); fistL.position.set(-0.48, 0.36, 0.14); fistL.name = 'swingArm';
+      const fistR = fistL.clone(); fistR.position.x = 0.48;
+      g.add(torso, magma, head, eyeL, eyeR, shL, shR, fistL, fistR);
     } else {
-      const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.78, 8), new THREE.MeshStandardMaterial({ color: 0x3b0764, emissive: 0x7e22ce, emissiveIntensity: 0.55 }));
-      cloak.position.y = 0.4;
-      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0xe879f9 }));
-      eyeL.position.set(-0.07, 0.56, 0.18);
+      const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.82, 10), mat(0x2e1065, 0x7e22ce, 0.45)); cloak.position.y = 0.42;
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 10), mat(0x1e1b4b, 0x581c87, 0.4)); hood.position.set(0, 0.78, 0);
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.05), new THREE.MeshBasicMaterial({ color: 0xf0abfc })); eyeL.position.set(-0.07, 0.78, 0.19);
       const eyeR = eyeL.clone(); eyeR.position.x = 0.07;
-      g.add(cloak, eyeL, eyeR);
+      const armGrp = new THREE.Group(); armGrp.position.set(0, 0.48, 0.16); armGrp.name = 'swingArm';
+      const dagL = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.38, 4), mat(0xe879f9, 0xd946ef, 1.2)); dagL.position.set(-0.28, 0, 0.12); dagL.rotation.x = Math.PI / 2.2;
+      const dagR = dagL.clone(); dagR.position.x = 0.28;
+      armGrp.add(dagL, dagR);
+      const aura = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+      aura.position.y = 0.05;
+      g.add(cloak, hood, eyeL, eyeR, armGrp, aura);
     }
     this.scene.add(g);
     return g;
@@ -377,16 +386,26 @@ export class Mine3DRenderer {
     if (this.bossGroup) return;
     const g = new THREE.Group();
     const core = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.58, 0),
-      new THREE.MeshStandardMaterial({ color: 0x312e81, emissive: mine.vein, emissiveIntensity: 0.85, roughness: 0.25, metalness: 0.55 })
+      new THREE.DodecahedronGeometry(0.62, 0),
+      new THREE.MeshStandardMaterial({ color: 0x312e81, emissive: mine.vein, emissiveIntensity: 0.9, roughness: 0.22, metalness: 0.55 })
     );
-    core.position.y = 0.7;
-    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-    eyeL.position.set(-0.18, 0.8, 0.48);
-    const eyeR = eyeL.clone(); eyeR.position.x = 0.18;
-    const glow = new THREE.PointLight(mine.vein, 4.2, 8);
-    glow.position.y = 1.1;
-    g.add(core, eyeL, eyeR, glow);
+    core.position.y = 0.74;
+    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.48, 5), new THREE.MeshStandardMaterial({ color: mine.vein, emissive: mine.vein, emissiveIntensity: 0.9 }));
+    hornL.position.set(-0.34, 1.28, 0); hornL.rotation.z = 0.35;
+    const hornR = hornL.clone(); hornR.position.x = 0.34; hornR.rotation.z = -0.35;
+    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.08), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    eyeL.position.set(-0.2, 0.84, 0.52);
+    const eyeR = eyeL.clone(); eyeR.position.x = 0.2;
+    const orbit = new THREE.Group(); orbit.position.y = 0.74; orbit.name = 'bossOrbit';
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: mine.vein, emissiveIntensity: 1.0 }));
+      shard.position.set(Math.cos(a) * 0.95, Math.sin(i) * 0.15, Math.sin(a) * 0.95);
+      orbit.add(shard);
+    }
+    const glow = new THREE.PointLight(mine.vein, 4.5, 9);
+    glow.position.y = 1.2;
+    g.add(core, hornL, hornR, eyeL, eyeR, orbit, glow);
     this.scene.add(g);
     this.bossGroup = g;
 
@@ -465,12 +484,16 @@ export class Mine3DRenderer {
       mesh.position.set(e.x, Math.abs(Math.sin(now * 0.008 + e.id)) * 0.08, e.y);
       mesh.lookAt(visX, 0.3, visY);
       mesh.scale.setScalar(e.hitFlash > 0 ? 1.15 : 1);
+      const sw = mesh.getObjectByName('swingArm');
+      if (sw) sw.rotation.x = Math.sin(now * 0.012 + e.id) * 0.55;
     }
 
     if (boss) {
       this._ensureBoss(mine);
       this.bossGroup.position.set(boss.x + (boss.hitFlash > 0 ? (Math.random() - 0.5) * 0.1 : 0), Math.sin(now * 0.006) * 0.1, boss.y);
       this.bossGroup.rotation.y = now * 0.0015;
+      const orb = this.bossGroup.getObjectByName('bossOrbit');
+      if (orb) orb.rotation.y = -now * 0.004;
       if (boss.charging) {
         const pct = Math.min(1, (now - boss.chargeStart) / boss.chargeMs);
         this.shockRing.visible = true;
