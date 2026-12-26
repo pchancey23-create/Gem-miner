@@ -19,10 +19,20 @@ export const MINES = [
 ];
 
 export const SHOP_ITEMS = [
-  { id: 'gold_250',  name: '250 Gold Pack',        desc: 'Instant +250 Gold',                  price: '$0.99', type: 'gold',  amount: 250 },
-  { id: 'gold_1000', name: '1,000 Gold Pack',      desc: 'Instant +1,000 Gold',                price: '$2.99', type: 'gold',  amount: 1000 },
-  { id: 'boost_spd', name: '2× Speed Boost (3m)',  desc: 'Double mine & move speed for 3 min', price: '$0.99', type: 'speed', mins: 3 },
-  { id: 'boost_vis', name: 'Super Light (3m)',     desc: '+4 tile helmet visibility for 3 min', price: '$0.99', type: 'vis',  mins: 3 }
+  { id: 'starter_pack', name: '⭐ Starter Pack',     desc: '500 Gold + 5m Speed + Golden Pro Skin',        price: '$1.99', type: 'starter', once: true },
+  { id: 'vip_pass',     name: '👑 VIP Pass',         desc: 'Permanent 2× Sell Gold + No Knockout Loss',    price: '$3.99', type: 'vip',     once: true },
+  { id: 'light_drone',  name: '🤖 Companion Drone',  desc: 'Follows you, +1.5 light & +15% mine speed',    price: '$2.99', type: 'drone',   once: true },
+  { id: 'gold_250',     name: '250 Gold Pack',       desc: 'Instant +250 Gold',                            price: '$0.99', type: 'gold',    amount: 250 },
+  { id: 'gold_1000',    name: '1,000 Gold Pack',     desc: 'Instant +1,000 Gold',                          price: '$2.99', type: 'gold',    amount: 1000 },
+  { id: 'boost_spd',    name: '2× Speed Boost (3m)', desc: 'Double mine & move speed for 3 min',           price: '$0.99', type: 'speed',   mins: 3 },
+  { id: 'boost_vis',    name: 'Super Light (3m)',    desc: '+4 tile helmet visibility for 3 min',          price: '$0.99', type: 'vis',     mins: 3 }
+];
+
+export const BOUNTIES = [
+  { id: 'b_rocks', stat: 'rocksMined',   target: 50, reward: 35,  title: 'Tunnel Rat',        desc: 'Mine 50 rocks' },
+  { id: 'b_moth',  stat: 'motherlodes',  target: 5,  reward: 75,  title: 'Motherlode Hunter', desc: 'Crack 5 Motherlode stones' },
+  { id: 'b_slay',  stat: 'enemiesSlain', target: 10, reward: 90,  title: 'Cavern Brawler',    desc: 'Defeat 10 mine enemies' },
+  { id: 'b_boss',  stat: 'bossesBeaten', target: 3,  reward: 180, title: 'Core Crusher',      desc: 'Defeat 3 Boss Rocks' }
 ];
 
 const DEFAULT_STATE = {
@@ -33,7 +43,13 @@ const DEFAULT_STATE = {
   clearedMines: [],
   solvedPuzzles: [],
   currentMine: 0,
-  boosts: { speedUntil: 0, visUntil: 0 }
+  boosts: { speedUntil: 0, visUntil: 0 },
+  prestige: 0,
+  perks: { starter: false, vip: false, drone: false },
+  stats: { rocksMined: 0, motherlodes: 0, enemiesSlain: 0, bossesBeaten: 0 },
+  claimedBounties: [],
+  lastDaily: '',
+  dailyStreak: 0
 };
 
 function loadState() {
@@ -46,8 +62,11 @@ function loadState() {
       gems: { ...DEFAULT_STATE.gems, ...(raw.gems || {}) },
       upgrades: { ...DEFAULT_STATE.upgrades, ...(raw.upgrades || {}) },
       boosts: { ...DEFAULT_STATE.boosts, ...(raw.boosts || {}) },
+      perks: { ...DEFAULT_STATE.perks, ...(raw.perks || {}) },
+      stats: { ...DEFAULT_STATE.stats, ...(raw.stats || {}) },
       clearedMines: Array.isArray(raw.clearedMines) ? raw.clearedMines : [],
-      solvedPuzzles: Array.isArray(raw.solvedPuzzles) ? raw.solvedPuzzles : []
+      solvedPuzzles: Array.isArray(raw.solvedPuzzles) ? raw.solvedPuzzles : [],
+      claimedBounties: Array.isArray(raw.claimedBounties) ? raw.claimedBounties : []
     };
   } catch {
     return structuredClone(DEFAULT_STATE);
@@ -58,16 +77,63 @@ export const state = loadState();
 export function saveState() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
 export function upgradeCost(key) { return 10 * Math.pow(2, state.upgrades[key]); }
 export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1; }
+export function prestigeMult() { return 1 + state.prestige * 0.25; }
+
+export function canClaimDaily() {
+  return state.lastDaily !== new Date().toISOString().slice(0, 10);
+}
+
+export function claimDaily() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.lastDaily === today) return null;
+  state.lastDaily = today;
+  state.dailyStreak = Math.min(7, state.dailyStreak + 1);
+  const goldBonus = 25 * state.dailyStreak;
+  state.gold += goldBonus;
+  if (state.dailyStreak >= 3) {
+    state.boosts.speedUntil = Math.max(Date.now(), state.boosts.speedUntil) + 180000;
+  }
+  saveState();
+  return { goldBonus, streak: state.dailyStreak, gotBoost: state.dailyStreak >= 3 };
+}
+
+export function claimBounty(id) {
+  const b = BOUNTIES.find((x) => x.id === id);
+  if (!b || state.claimedBounties.includes(id) || state.stats[b.stat] < b.target) return 0;
+  state.claimedBounties.push(id);
+  state.gold += b.reward;
+  saveState();
+  return b.reward;
+}
+
+export function canPrestige() {
+  return state.clearedMines.includes(MINES.length - 1);
+}
+
+export function doPrestige() {
+  if (!canPrestige()) return false;
+  state.prestige += 1;
+  state.gold = 0;
+  state.gems = { crude: 0, flawed: 0, normal: 0, pristine: 0, perfect: 0 };
+  state.upgrades = { pick: 0, boots: 0, helmet: 0 };
+  state.unlockedMines = [0];
+  state.clearedMines = [];
+  state.solvedPuzzles = [];
+  state.currentMine = 0;
+  saveState();
+  return true;
+}
 
 export function getStats() {
   const now = Date.now();
   const spdMult = now < state.boosts.speedUntil ? 2 : 1;
-  const visBonus = now < state.boosts.visUntil ? 4 : 0;
-  const pickPower = (1 + state.upgrades.pick * 0.35) * spdMult;
+  const visBonus = (now < state.boosts.visUntil ? 4 : 0) + (state.perks.drone ? 1.5 : 0);
+  const droneSpd = state.perks.drone ? 1.15 : 1;
+  const pickPower = (1 + state.upgrades.pick * 0.35) * spdMult * droneSpd;
   return {
-    mineTimeMs: Math.max(100, Math.round(MINES[state.currentMine].mineMs / pickPower)),
+    mineTimeMs: Math.max(90, Math.round(MINES[state.currentMine].mineMs / pickPower)),
     bossDps: 28 * pickPower,
-    moveDelayMs: Math.max(70, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult))),
+    moveDelayMs: Math.max(65, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult))),
     visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus,
     maxHp: 50 + (state.upgrades.pick + state.upgrades.boots + state.upgrades.helmet) * 10
   };
@@ -85,9 +151,11 @@ export function rollGemDrop(tileType) {
   if (tileType === 3 && idx < keys.length - 1) idx++;
   const chosen = keys[idx];
   const [minY, maxY] = mine.yield;
-  const mult = tileType === 3 ? 8 : tileType === 2 ? 2 : 1;
+  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult();
   const qty = Math.floor((minY + Math.random() * (maxY - minY)) * mult);
   state.gems[chosen] += qty;
+  state.stats.rocksMined++;
+  if (tileType === 3) state.stats.motherlodes++;
   saveState();
   return { quality: chosen, qty, jackpot: tileType === 3 };
 }
@@ -95,13 +163,14 @@ export function rollGemDrop(tileType) {
 export function clearCurrentMine() {
   const idx = state.currentMine;
   if (!state.clearedMines.includes(idx)) state.clearedMines.push(idx);
+  state.stats.bossesBeaten++;
   const next = idx + 1;
   let unlockedName = null;
   if (next < MINES.length && state.solvedPuzzles.includes(idx) && !state.unlockedMines.includes(next)) {
     state.unlockedMines.push(next);
     unlockedName = MINES[next].name;
   }
-  const bonusGold = 25 + idx * 25;
+  const bonusGold = Math.round((25 + idx * 25) * prestigeMult());
   state.gold += bonusGold;
   saveState();
   return { bonusGold, unlockedName, needsPuzzle: next < MINES.length && !state.solvedPuzzles.includes(idx) };
@@ -124,9 +193,10 @@ export function markPuzzleSolved(idx) {
 
 export function sellGem(q) {
   const rate = GEMS[q].rate;
-  const earned = Math.floor(state.gems[q] / rate);
-  if (earned <= 0) return 0;
-  state.gems[q] -= earned * rate;
+  const units = Math.floor(state.gems[q] / rate);
+  if (units <= 0) return 0;
+  state.gems[q] -= units * rate;
+  const earned = Math.round(units * (state.perks.vip ? 2 : 1) * prestigeMult());
   state.gold += earned;
   saveState();
   return earned;
@@ -161,6 +231,7 @@ export function buyOrSelectMine(idx) {
 }
 
 export async function buyShopItem(item) {
+  if (item.once && state.perks[item.type]) return false;
   if ('getDigitalGoodsService' in window) {
     try {
       const svc = await window.getDigitalGoodsService('https://play.google.com/billing');
@@ -170,22 +241,30 @@ export async function buyShopItem(item) {
       );
       const res = await req.show();
       await res.complete('success');
-      if (res.details?.purchaseToken) await svc.consume(res.details.purchaseToken);
+      if (!item.once && res.details?.purchaseToken) await svc.consume(res.details.purchaseToken);
     } catch { return false; }
   }
   if (item.type === 'gold') state.gold += item.amount;
   if (item.type === 'speed') state.boosts.speedUntil = Math.max(Date.now(), state.boosts.speedUntil) + item.mins * 60000;
   if (item.type === 'vis') state.boosts.visUntil = Math.max(Date.now(), state.boosts.visUntil) + item.mins * 60000;
+  if (item.type === 'starter') {
+    state.perks.starter = true;
+    state.gold += 500;
+    state.boosts.speedUntil = Math.max(Date.now(), state.boosts.speedUntil) + 300000;
+  }
+  if (item.type === 'vip') state.perks.vip = true;
+  if (item.type === 'drone') state.perks.drone = true;
   saveState();
   return true;
 }
 
 export function activeBoostText(extra) {
   const now = Date.now(), parts = [];
+  if (state.prestige > 0) parts.push(`★P${state.prestige}`);
   if (extra) parts.push(extra);
-  if (now < state.boosts.speedUntil) parts.push(`2× Spd ${Math.ceil((state.boosts.speedUntil - now) / 1000)}s`);
+  if (now < state.boosts.speedUntil) parts.push(`2×Spd ${Math.ceil((state.boosts.speedUntil - now) / 1000)}s`);
   if (now < state.boosts.visUntil) parts.push(`Light ${Math.ceil((state.boosts.visUntil - now) / 1000)}s`);
-  return parts.join('  ·  ');
+  return parts.join(' · ');
 }
 
 export function stealFromPlayer(mineIdx, preferGold) {
@@ -207,6 +286,8 @@ export function stealFromPlayer(mineIdx, preferGold) {
 }
 
 export function applyKnockoutPenalty() {
+  if (state.perks.vip) return false;
   Object.keys(GEMS).forEach((q) => { state.gems[q] = Math.floor(state.gems[q] * 0.85); });
   saveState();
+  return true;
 }
