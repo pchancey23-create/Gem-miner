@@ -2,11 +2,13 @@ import {
   GEMS, MINES, MINERS, SHOP_ITEMS, BOUNTIES, state, upgradeCost, nextUnlockIndex, getStats,
   activeMiner, buyOrSelectMiner, rollGemDrop, clearCurrentMine, markPuzzleSolved, sellGem, sellAllGems,
   buyUpgrade, buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
-  canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState
+  canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState,
+  currentFloor, advanceFloor, needsUpkeep, completeUpkeep
 } from './economy.js?v=12';
 import { Mine3DRenderer } from './render3d.js?v=1';
 import { renderIslandView, disposeIsland } from './island3d.js?v=1';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
+import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
 import { renderCasino, disposeCasino } from './casino.js?v=2';
 import { sfx, muted, toggleMute } from './sfx.js?v=1';
 
@@ -75,6 +77,43 @@ function generateFloor() {
   view3d.syncMap(map, MINES[state.currentMine]);
 }
 
+function launchUpkeep(targetMineIdx) {
+  puzzleOpen = true;
+  heldDir = null;
+  resetJoy();
+  panel.style.display = 'flex';
+  openUpkeepActivity(
+    targetMineIdx,
+    panel,
+    () => {
+      const reward = completeUpkeep(targetMineIdx);
+      puzzleOpen = false;
+      generateFloor();
+      switchTab('mine');
+      addFloat(CENTER, CENTER, `${MINES[targetMineIdx].name} OPEN! +${reward}g`, '#00ff9d', 90, 1.5);
+    },
+    () => {
+      puzzleOpen = false;
+      switchTab('mines');
+    }
+  );
+}
+
+function handleFloorCleared(now) {
+  const cur = state.currentMine;
+  const fl = currentFloor(cur);
+  const maxF = MINES[cur].floors;
+  if (fl < maxF) {
+    const res = advanceFloor(cur);
+    sfx.shrine();
+    shakeAmt = 8;
+    generateFloor();
+    addFloat(CENTER, CENTER, `FLOOR ${res.floor}/${res.maxFloors}! +${res.bonusGold}g`, '#38bdf8', 85, 1.5);
+  } else {
+    spawnBoss(now);
+  }
+}
+
 function triggerShrinePuzzle(sx, sy, now) {
   puzzleOpen = true;
   heldDir = null;
@@ -95,9 +134,12 @@ function triggerShrinePuzzle(sx, sy, now) {
       shakeAmt = 8;
       view3d.spawnParticles(sx, sy, '#c084fc', 20);
       view3d.spawnParticles(sx, sy, '#fbbf24', 16);
-      const msg = res.unlockedName ? `SHRINE SOLVED! ${res.unlockedName} Unlocked!` : `SHRINE SOLVED! (Now beat Boss!)`;
-      addFloat(sx, sy, msg, '#c084fc', 85);
-      if (!boss && countRocks() === 0) spawnBoss(now);
+      if (res.unlockedIdx != null) {
+        launchUpkeep(res.unlockedIdx);
+        return;
+      }
+      addFloat(sx, sy, `SHRINE SOLVED! Clear Floor ${MINES[cur].floors} Boss!`, '#c084fc', 85);
+      if (!boss && countRocks() === 0) handleFloorCleared(now);
     },
     () => {
       puzzleOpen = false;
@@ -131,7 +173,7 @@ function spawnBoss(now) {
   sfx.bossSlam();
   shakeAmt = 10;
   view3d.spawnParticles(CENTER, CENTER, mine.vein, 24);
-  addFloat(CENTER, CENTER, 'BOSS AWAKENED!', '#ef4444', 75, 1.5);
+  addFloat(CENTER, CENTER, 'FINAL FLOOR BOSS AWAKENED!', '#ef4444', 75, 1.5);
 }
 
 function dropShieldRocks(count) {
@@ -165,13 +207,14 @@ generateFloor();
 function updateHud() {
   const maxHp = getStats().maxHp;
   const cur = state.currentMine;
-  hudMine.textContent = activeTab === 'island' ? '🏝️ Colony Island' : MINES[cur].name;
+  const fl = currentFloor(cur), maxF = MINES[cur].floors;
+  hudMine.textContent = activeTab === 'island' ? '🌸 Anime Island' : `${MINES[cur].name} · F${fl}/${maxF}`;
   hudHp.textContent = `HP ${Math.ceil(hp)}/${maxHp}`;
   hudGold.textContent = `${state.gold.toLocaleString()}g`;
 
   let status;
   if (activeTab === 'island') {
-    status = 'Build your 3D Island Colony with Gold from the Mines & Casino!';
+    status = 'Build your 3D Anime Colony Island with Gold from the Mines & Casino!';
   } else if (state.stats.rocksMined < 3 && state.gold === 0) {
     status = 'Tip: Drag green thumbstick into 3D rocks to mine!';
   } else if (boss) {
@@ -180,9 +223,10 @@ function updateHud() {
     const shrineHint = cur < MINES.length - 1
       ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Find Shrine')
       : 'Peak Mine';
+    const floorTag = fl < maxF ? `Floor ${fl}/${maxF}` : `FINAL FLOOR ${fl}/${maxF}`;
     status = enemies.length > 0
-      ? `⚔️ ${enemies.length} enemy · Rocks: ${countRocks()} · ${shrineHint}`
-      : `Rocks: ${countRocks()} · ${shrineHint}`;
+      ? `⚔️ ${enemies.length} enemy · ${floorTag} · Rocks: ${countRocks()} · ${shrineHint}`
+      : `${floorTag} · Rocks: ${countRocks()} · ${shrineHint}`;
   }
   boostBar.textContent = activeBoostText(status);
 }
@@ -326,19 +370,28 @@ function renderPanel() {
     const nextIdx = nextUnlockIndex();
     MINES.forEach((m, idx) => {
       const unlocked = state.unlockedMines.includes(idx);
+      const upkeepReq = needsUpkeep(idx);
       const bossOk = state.clearedMines.includes(idx);
       const puzOk = state.solvedPuzzles.includes(idx);
-      const isCurrent = state.currentMine === idx, isNext = idx === nextIdx;
+      const isCurrent = state.currentMine === idx && !upkeepReq, isNext = idx === nextIdx;
       const puzName = PUZZLE_NAMES[idx % PUZZLE_NAMES.length];
-      const sub = idx === MINES.length - 1
-        ? (bossOk ? 'Peak Mine Conquered ✓' : unlocked ? 'Defeat the Quantum Core Boss!' : isNext ? `Clear previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : 'Unlock previous mine first')
-        : unlocked
-          ? `Boss: ${bossOk ? '✓' : '✗'} · Shrine (${puzName}): ${puzOk ? '✓' : 'Find 🔮'}`
-          : isNext ? `Beat previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : 'Unlock previous mine first';
-      const label = isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy (${m.cost.toLocaleString()}g)` : 'Locked';
+      const fl = currentFloor(idx);
+      const sub = upkeepReq
+        ? `🛠️ Upkeep Required: ${UPKEEP_TITLES[idx]}`
+        : idx === MINES.length - 1
+          ? (bossOk ? `Peak Mine (${m.floors} Floors) Conquered ✓` : unlocked ? `Floor ${fl}/${m.floors} · Defeat Quantum Core Boss!` : isNext ? `Clear previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : 'Unlock previous mine first')
+          : unlocked
+            ? `Floor ${fl}/${m.floors} · Boss: ${bossOk ? '✓' : '✗'} · Shrine (${puzName}): ${puzOk ? '✓' : 'Find 🔮'}`
+            : isNext ? `${m.floors} Floors · Beat previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : `${m.floors} Floors · Unlock previous mine first`;
+      const label = upkeepReq ? '🛠️ Upkeep' : isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy (${m.cost.toLocaleString()}g)` : 'Locked';
       addCard(m.name, sub, label, isCurrent || (!unlocked && (!isNext || state.gold < m.cost)), () => {
         const res = buyOrSelectMine(idx);
-        if (res === 'selected' || res === 'bought') { sfx.coin(); generateFloor(); switchTab('mine'); return; }
+        if (res === 'needs_upkeep' || res === 'bought_needs_upkeep') {
+          sfx.coin();
+          launchUpkeep(idx);
+          return;
+        }
+        if (res === 'selected') { sfx.coin(); generateFloor(); switchTab('mine'); return; }
         renderPanel();
       });
     });
@@ -361,7 +414,6 @@ function renderPanel() {
   }
 }
 
-// Start on the 3D Colony Island (main world)
 switchTab('island');
 
 function loop(now) {
@@ -469,12 +521,15 @@ function loop(now) {
           const drop = rollGemDrop(3);
           const res = clearCurrentMine();
           hp = stats.maxHp;
-          const msg = res.unlockedName ? `MINE CLEARED! ${res.unlockedName} Unlocked!`
-            : res.needsPuzzle ? `BOSS CLEARED! Find & solve 🔮 Shrine!`
-            : `QUANTUM CORE CLEARED! +${res.bonusGold}g`;
-          addFloat(boss.x, boss.y, msg, '#00ff88', 95, 1.5);
-          addFloat(boss.x, boss.y, `+${res.bonusGold}g & +${drop.qty} ${GEMS[drop.quality].name}`, '#fbbf24', 95, 1.1);
           boss = null;
+          if (res.unlockedIdx != null) {
+            launchUpkeep(res.unlockedIdx);
+          } else {
+            const msg = res.needsPuzzle ? `BOSS CLEARED! Find & solve 🔮 Shrine!`
+              : `QUANTUM CORE CLEARED! +${res.bonusGold}g`;
+            addFloat(CENTER, CENTER, msg, '#00ff88', 95, 1.5);
+            addFloat(CENTER, CENTER, `+${res.bonusGold}g & +${drop.qty} ${GEMS[drop.quality].name}`, '#fbbf24', 95, 1.1);
+          }
         }
       } else if (map[ty][tx] === 4) {
         digging = null;
@@ -500,7 +555,7 @@ function loop(now) {
           addFloat(tx, ty, `${drop.jackpot ? 'JACKPOT! ' : ''}+${drop.qty} ${GEMS[drop.quality].name}`, drop.jackpot ? '#fbbf24' : GEMS[drop.quality].color, drop.jackpot ? 65 : 45);
           digging = null;
           if (!boss && enemies.length < 3 && Math.random() < 0.12) spawnEnemy(tx, ty, now);
-          if (!boss && countRocks() === 0) spawnBoss(now);
+          if (!boss && countRocks() === 0) handleFloorCleared(now);
         }
       }
     }
