@@ -18,6 +18,15 @@ export const MINES = [
   { name: 'Uranium Mine', cost: 500, mineMs: 2550, bossHp: 950, rock: '#1f2b1b', vein: '#84cc16', yield: [520, 820], weights: [0,  0,  10, 35, 55] }
 ];
 
+export const MINERS = [
+  { name: 'Rookie Prospector',   cost: 0,     spd: 1.0,  gems: 1.0,  hp: 0,   vis: 0,   suit: '#1d4ed8', sleeve: '#b91c1c', hat: '#eab308', aura: null },
+  { name: 'Ironclad Excavator',  cost: 850,   spd: 1.25, gems: 1.25, hp: 25,  vis: 0.3, suit: '#475569', sleeve: '#334155', hat: '#f97316', aura: null },
+  { name: 'Emerald Ranger',      cost: 1700,  spd: 1.55, gems: 1.5,  hp: 55,  vis: 0.7, suit: '#047857', sleeve: '#065f46', hat: '#10b981', aura: 'rgba(16,185,129,0.22)' },
+  { name: 'Crimson Exo-Miner',   cost: 3400,  spd: 1.9,  gems: 1.85, hp: 95,  vis: 1.1, suit: '#9f1239', sleeve: '#18181b', hat: '#f43f5e', aura: 'rgba(244,63,94,0.25)' },
+  { name: 'Diamond Cyborg',      cost: 6800,  spd: 2.35, gems: 2.3,  hp: 150, vis: 1.6, suit: '#0284c7', sleeve: '#0f172a', hat: '#38bdf8', aura: 'rgba(56,189,248,0.28)' },
+  { name: 'Uranium Titan',       cost: 13600, spd: 3.0,  gems: 3.0,  hp: 230, vis: 2.2, suit: '#1a2e05', sleeve: '#111827', hat: '#84cc16', aura: 'rgba(132,204,22,0.34)' }
+];
+
 export const SHOP_ITEMS = [
   { id: 'starter_pack', name: '⭐ Starter Pack',     desc: '500 Gold + 5m Speed + Golden Pro Skin',        price: '$1.99', type: 'starter', once: true },
   { id: 'vip_pass',     name: '👑 VIP Pass',         desc: 'Permanent 2× Sell Gold + No Knockout Loss',    price: '$3.99', type: 'vip',     once: true },
@@ -43,6 +52,8 @@ const DEFAULT_STATE = {
   clearedMines: [],
   solvedPuzzles: [],
   currentMine: 0,
+  unlockedMiners: [0],
+  currentMiner: 0,
   boosts: { speedUntil: 0, visUntil: 0 },
   prestige: 0,
   perks: { starter: false, vip: false, drone: false },
@@ -66,7 +77,8 @@ function loadState() {
       stats: { ...DEFAULT_STATE.stats, ...(raw.stats || {}) },
       clearedMines: Array.isArray(raw.clearedMines) ? raw.clearedMines : [],
       solvedPuzzles: Array.isArray(raw.solvedPuzzles) ? raw.solvedPuzzles : [],
-      claimedBounties: Array.isArray(raw.claimedBounties) ? raw.claimedBounties : []
+      claimedBounties: Array.isArray(raw.claimedBounties) ? raw.claimedBounties : [],
+      unlockedMiners: Array.isArray(raw.unlockedMiners) ? raw.unlockedMiners : [0]
     };
   } catch {
     return structuredClone(DEFAULT_STATE);
@@ -78,6 +90,22 @@ export function saveState() { localStorage.setItem(SAVE_KEY, JSON.stringify(stat
 export function upgradeCost(key) { return 10 * Math.pow(2, state.upgrades[key]); }
 export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1; }
 export function prestigeMult() { return 1 + state.prestige * 0.25; }
+export function activeMiner() { return MINERS[state.currentMiner] || MINERS[0]; }
+
+export function buyOrSelectMiner(idx) {
+  if (state.unlockedMiners.includes(idx)) {
+    state.currentMiner = idx;
+    saveState();
+    return 'selected';
+  }
+  const m = MINERS[idx];
+  if (!m || state.gold < m.cost) return 'need_gold';
+  state.gold -= m.cost;
+  state.unlockedMiners.push(idx);
+  state.currentMiner = idx;
+  saveState();
+  return 'bought';
+}
 
 export function canClaimDaily() {
   return state.lastDaily !== new Date().toISOString().slice(0, 10);
@@ -126,21 +154,23 @@ export function doPrestige() {
 
 export function getStats() {
   const now = Date.now();
+  const miner = activeMiner();
   const spdMult = now < state.boosts.speedUntil ? 2 : 1;
-  const visBonus = (now < state.boosts.visUntil ? 4 : 0) + (state.perks.drone ? 1.5 : 0);
+  const visBonus = (now < state.boosts.visUntil ? 4 : 0) + (state.perks.drone ? 1.5 : 0) + miner.vis;
   const droneSpd = state.perks.drone ? 1.15 : 1;
-  const pickPower = (1 + state.upgrades.pick * 0.35) * spdMult * droneSpd;
+  const pickPower = (1 + state.upgrades.pick * 0.35) * spdMult * droneSpd * miner.spd;
   return {
-    mineTimeMs: Math.max(90, Math.round(MINES[state.currentMine].mineMs / pickPower)),
+    mineTimeMs: Math.max(75, Math.round(MINES[state.currentMine].mineMs / pickPower)),
     bossDps: 28 * pickPower,
-    moveDelayMs: Math.max(65, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult))),
+    moveDelayMs: Math.max(55, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult * Math.sqrt(miner.spd)))),
     visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus,
-    maxHp: 50 + (state.upgrades.pick + state.upgrades.boots + state.upgrades.helmet) * 10
+    maxHp: 50 + (state.upgrades.pick + state.upgrades.boots + state.upgrades.helmet) * 10 + miner.hp
   };
 }
 
 export function rollGemDrop(tileType) {
   const mine = MINES[state.currentMine];
+  const miner = activeMiner();
   const keys = Object.keys(GEMS);
   const total = mine.weights.reduce((a, b) => a + b, 0);
   let r = Math.random() * total, idx = 0;
@@ -151,7 +181,7 @@ export function rollGemDrop(tileType) {
   if (tileType === 3 && idx < keys.length - 1) idx++;
   const chosen = keys[idx];
   const [minY, maxY] = mine.yield;
-  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult();
+  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult() * miner.gems;
   const qty = Math.floor((minY + Math.random() * (maxY - minY)) * mult);
   state.gems[chosen] += qty;
   state.stats.rocksMined++;
