@@ -8,16 +8,23 @@ export const GEMS = {
   perfect:  { name: 'Perfect',  rate: 50,   color: '#fbbf24' }
 };
 
+// 12 Ascending Mine Tiers (Coal -> Quantum Core)
 export const MINES = [
-  { name: 'Coal Mine',    cost: 0,   mineMs: 450,  bossHp: 120, rock: '#2b2f38', vein: '#64748b', yield: [40,  80],  weights: [75, 20, 4,  1,  0] },
-  { name: 'Copper Mine',  cost: 500, mineMs: 700,  bossHp: 200, rock: '#3d2c24', vein: '#d97742', yield: [80,  150], weights: [45, 35, 15, 4,  1] },
-  { name: 'Iron Mine',    cost: 500, mineMs: 1000, bossHp: 300, rock: '#353942', vein: '#94a3b8', yield: [130, 230], weights: [25, 35, 28, 10, 2] },
-  { name: 'Emerald Mine', cost: 500, mineMs: 1350, bossHp: 420, rock: '#1e352b', vein: '#10b981', yield: [200, 340], weights: [10, 25, 38, 22, 5] },
-  { name: 'Ruby Mine',    cost: 500, mineMs: 1750, bossHp: 560, rock: '#3b1f27', vein: '#f43f5e', yield: [280, 460], weights: [5,  15, 30, 35, 15] },
-  { name: 'Diamond Mine', cost: 500, mineMs: 2150, bossHp: 720, rock: '#1c2f42', vein: '#38bdf8', yield: [380, 620], weights: [0,  5,  20, 40, 35] },
-  { name: 'Uranium Mine', cost: 500, mineMs: 2550, bossHp: 950, rock: '#1f2b1b', vein: '#84cc16', yield: [520, 820], weights: [0,  0,  10, 35, 55] }
+  { name: 'Coal Mine',     cost: 0,     mineMs: 450,  bossHp: 120,  rock: '#2b2f38', vein: '#64748b', yield: [40,   80],   weights: [75, 20, 4,  1,  0] },
+  { name: 'Copper Mine',   cost: 500,   mineMs: 700,  bossHp: 200,  rock: '#3d2c24', vein: '#d97742', yield: [80,   150],  weights: [45, 35, 15, 4,  1] },
+  { name: 'Iron Mine',     cost: 500,   mineMs: 1000, bossHp: 300,  rock: '#353942', vein: '#94a3b8', yield: [130,  230],  weights: [25, 35, 28, 10, 2] },
+  { name: 'Emerald Mine',  cost: 500,   mineMs: 1350, bossHp: 420,  rock: '#1e352b', vein: '#10b981', yield: [200,  340],  weights: [10, 25, 38, 22, 5] },
+  { name: 'Ruby Mine',     cost: 500,   mineMs: 1750, bossHp: 560,  rock: '#3b1f27', vein: '#f43f5e', yield: [280,  460],  weights: [5,  15, 30, 35, 15] },
+  { name: 'Diamond Mine',  cost: 500,   mineMs: 2150, bossHp: 720,  rock: '#1c2f42', vein: '#38bdf8', yield: [380,  620],  weights: [0,  5,  20, 40, 35] },
+  { name: 'Uranium Mine',  cost: 500,   mineMs: 2550, bossHp: 950,  rock: '#1f2b1b', vein: '#84cc16', yield: [520,  820],  weights: [0,  0,  10, 35, 55] },
+  { name: 'Titanium Mine', cost: 1200,  mineMs: 3000, bossHp: 1250, rock: '#2d3748', vein: '#e2e8f0', yield: [700,  1100], weights: [0,  0,  5,  30, 65] },
+  { name: 'Platinum Mine', cost: 2000,  mineMs: 3500, bossHp: 1650, rock: '#27272a', vein: '#f8fafc', yield: [950,  1450], weights: [0,  0,  2,  23, 75] },
+  { name: 'Obsidian Mine', cost: 3500,  mineMs: 4100, bossHp: 2200, rock: '#181024', vein: '#a855f7', yield: [1300, 1950], weights: [0,  0,  0,  18, 82] },
+  { name: 'Mythril Mine',  cost: 6000,  mineMs: 4750, bossHp: 2900, rock: '#0f2a38', vein: '#2dd4bf', yield: [1800, 2700], weights: [0,  0,  0,  10, 90] },
+  { name: 'Quantum Core',  cost: 10000, mineMs: 5500, bossHp: 3800, rock: '#1e102e', vein: '#f472b6', yield: [2500, 3800], weights: [0,  0,  0,  4,  96] }
 ];
 
+// 6 Ascending Miner Tiers (starts at 850 Gold)
 export const MINERS = [
   { name: 'Rookie Prospector',   cost: 0,     spd: 1.0,  gems: 1.0,  hp: 0,   vis: 0,   suit: '#1d4ed8', sleeve: '#b91c1c', hat: '#eab308', aura: null },
   { name: 'Ironclad Excavator',  cost: 850,   spd: 1.25, gems: 1.25, hp: 25,  vis: 0.3, suit: '#475569', sleeve: '#334155', hat: '#f97316', aura: null },
@@ -25,6 +32,30 @@ export const MINERS = [
   { name: 'Crimson Exo-Miner',   cost: 3400,  spd: 1.9,  gems: 1.85, hp: 95,  vis: 1.1, suit: '#9f1239', sleeve: '#18181b', hat: '#f43f5e', aura: 'rgba(244,63,94,0.25)' },
   { name: 'Diamond Cyborg',      cost: 6800,  spd: 2.35, gems: 2.3,  hp: 150, vis: 1.6, suit: '#0284c7', sleeve: '#0f172a', hat: '#38bdf8', aura: 'rgba(56,189,248,0.28)' },
   { name: 'Uranium Titan',       cost: 13600, spd: 3.0,  gems: 3.0,  hp: 230, vis: 2.2, suit: '#1a2e05', sleeve: '#111827', hat: '#84cc16', aura: 'rgba(132,204,22,0.34)' }
+];
+
+// 20 3D Colony Island Buildings & Amenities (starts at 1,000 Gold, upgradeable Lv 1..5)
+export const COLONY_BUILDINGS = [
+  { id: 'camp',       name: 'Campfire & Tents',   cat: 'Housing',   cost: 1000,  pos: [-3.8, -1.8], gpm: 3,   pop: 5,  spd: 0,    sell: 0,    hp: 5,  gem: 0,    desc: 'Warm starter camp for your first colonists' },
+  { id: 'lumber',     name: 'Lumber Mill',        cat: 'Industry',  cost: 1200,  pos: [-5.4,  1.2], gpm: 4,   pop: 4,  spd: 0.05, sell: 0,    hp: 0,  gem: 0,    desc: '+5% Mine Speed per level & timber income' },
+  { id: 'water',      name: 'Water Tower & Well', cat: 'Amenity',   cost: 1500,  pos: [-1.8, -4.4], gpm: 3,   pop: 10, spd: 0,    sell: 0,    hp: 15, gem: 0,    desc: 'Fresh water · +15 Max HP & +10 Pop per level' },
+  { id: 'cottages',   name: 'Miner Cottages',     cat: 'Housing',   cost: 1800,  pos: [-4.6, -4.2], gpm: 6,   pop: 16, spd: 0,    sell: 0,    hp: 0,  gem: 0,    desc: 'Cozy village homes · +16 Pop & +6g/min' },
+  { id: 'store',      name: 'General Store',      cat: 'Commerce',  cost: 2200,  pos: [-2.2,  3.2], gpm: 8,   pop: 6,  spd: 0,    sell: 0.05, hp: 0,  gem: 0,    desc: '+5% Gem Sell Gold per level & +8g/min' },
+  { id: 'forge',      name: 'Blacksmith Forge',   cat: 'Industry',  cost: 2600,  pos: [ 2.6, -2.2], gpm: 7,   pop: 6,  spd: 0.08, sell: 0,    hp: 10, gem: 0,    desc: '+8% Mining & Combat Power per level' },
+  { id: 'farm',       name: 'Hydroponic Farm',    cat: 'Amenity',   cost: 3000,  pos: [-6.4, -1.6], gpm: 9,   pop: 22, spd: 0,    sell: 0,    hp: 20, gem: 0,    desc: 'Glass greenhouse · +20 Max HP & +22 Pop' },
+  { id: 'wind',       name: 'Wind Turbine Array', cat: 'Power',     cost: 3500,  pos: [ 5.8, -4.5], gpm: 11,  pop: 4,  spd: 0.08, sell: 0,    hp: 0,  gem: 0,    desc: 'Spinning clean energy · +8% Mine Speed' },
+  { id: 'lighthouse', name: 'Harbor Lighthouse',  cat: 'Amenity',   cost: 4200,  pos: [ 7.6,  5.2], gpm: 14,  pop: 10, spd: 0,    sell: 0.08, hp: 0,  gem: 0,    desc: 'Rotating beacon & pier · +8% Sell Gold' },
+  { id: 'clinic',     name: 'Colony Clinic',      cat: 'Amenity',   cost: 5000,  pos: [ 1.2,  4.4], gpm: 10,  pop: 18, spd: 0,    sell: 0,    hp: 35, gem: 0,    desc: 'Medical center · +35 Max HP per level' },
+  { id: 'saloon',     name: 'Tavern & Saloon',    cat: 'Leisure',   cost: 6000,  pos: [-0.8,  5.8], gpm: 18,  pop: 24, spd: 0,    sell: 0.04, hp: 0,  gem: 0,    desc: 'Lively nightspot · +18g/min & +24 Pop' },
+  { id: 'refinery',   name: 'Gem Refinery',       cat: 'Industry',  cost: 7500,  pos: [ 5.2, -1.4], gpm: 20,  pop: 10, spd: 0,    sell: 0.12, hp: 0,  gem: 0.08, desc: '+12% Gem Sell & +8% Gem Drops per level' },
+  { id: 'fort',       name: 'Watchtower & Fort',  cat: 'Defense',   cost: 9000,  pos: [-5.6,  4.6], gpm: 16,  pop: 14, spd: 0.10, sell: 0,    hp: 35, gem: 0,    desc: '+10% Combat/Mine Speed & +35 Max HP' },
+  { id: 'solar',      name: 'Solar Power Plant',  cat: 'Power',     cost: 11000, pos: [ 3.2, -5.8], gpm: 26,  pop: 8,  spd: 0.12, sell: 0,    hp: 0,  gem: 0,    desc: 'High-output grid · +12% Mine Speed & +26g/min' },
+  { id: 'bank',       name: 'Grand Bank & Vault', cat: 'Commerce',  cost: 14000, pos: [ 3.8,  2.2], gpm: 38,  pop: 14, spd: 0,    sell: 0.15, hp: 0,  gem: 0,    desc: 'Gold bullion vault · +15% Sell & +38g/min' },
+  { id: 'resort',     name: 'Beach Resort & Pool',cat: 'Leisure',   cost: 18000, pos: [-3.4,  6.4], gpm: 48,  pop: 45, spd: 0,    sell: 0.06, hp: 25, gem: 0,    desc: 'Luxury island getaway · +48g/min & +45 Pop' },
+  { id: 'academy',    name: 'Research Academy',   cat: 'Science',   cost: 24000, pos: [ 0.2, -6.2], gpm: 55,  pop: 30, spd: 0.14, sell: 0,    hp: 0,  gem: 0.14, desc: 'Observatory dome · +14% Speed & +14% Gems' },
+  { id: 'palace',     name: 'Grand Casino Palace',cat: 'Leisure',   cost: 32000, pos: [ 6.2,  1.6], gpm: 78,  pop: 50, spd: 0,    sell: 0.18, hp: 0,  gem: 0,    desc: 'Vegas flagship · +78g/min & +18% Sell Gold' },
+  { id: 'spaceport',  name: 'Colony Spaceport',   cat: 'Science',   cost: 45000, pos: [-7.2, -4.4], gpm: 115, pop: 40, spd: 0.15, sell: 0,    hp: 0,  gem: 0.20, desc: 'Orbital rocket pad · +115g/min & +20% Gems' },
+  { id: 'citadel',    name: 'Capitol Citadel',    cat: 'Landmark',  cost: 65000, pos: [ 0.0, -0.4], gpm: 180, pop: 80, spd: 0.20, sell: 0.25, hp: 60, gem: 0.25, desc: 'Golden crown landmark · Massive boost to all stats!' }
 ];
 
 export const SHOP_ITEMS = [
@@ -54,6 +85,8 @@ const DEFAULT_STATE = {
   currentMine: 0,
   unlockedMiners: [0],
   currentMiner: 0,
+  colony: {},
+  lastColonyCollect: Date.now(),
   boosts: { speedUntil: 0, visUntil: 0 },
   prestige: 0,
   perks: { starter: false, vip: false, drone: false },
@@ -75,6 +108,8 @@ function loadState() {
       boosts: { ...DEFAULT_STATE.boosts, ...(raw.boosts || {}) },
       perks: { ...DEFAULT_STATE.perks, ...(raw.perks || {}) },
       stats: { ...DEFAULT_STATE.stats, ...(raw.stats || {}) },
+      colony: raw.colony && typeof raw.colony === 'object' ? raw.colony : {},
+      lastColonyCollect: typeof raw.lastColonyCollect === 'number' ? raw.lastColonyCollect : Date.now(),
       clearedMines: Array.isArray(raw.clearedMines) ? raw.clearedMines : [],
       solvedPuzzles: Array.isArray(raw.solvedPuzzles) ? raw.solvedPuzzles : [],
       claimedBounties: Array.isArray(raw.claimedBounties) ? raw.claimedBounties : [],
@@ -91,6 +126,59 @@ export function upgradeCost(key) { return 10 * Math.pow(2, state.upgrades[key]);
 export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1; }
 export function prestigeMult() { return 1 + state.prestige * 0.25; }
 export function activeMiner() { return MINERS[state.currentMiner] || MINERS[0]; }
+
+export function colonyBuildingCost(b) {
+  const lvl = state.colony[b.id] || 0;
+  return Math.round(b.cost * Math.pow(1.65, lvl));
+}
+
+export function getColonySummary() {
+  let gpm = 0, pop = 0, spd = 0, sell = 0, hp = 0, gem = 0, built = 0, totalLvls = 0;
+  for (const b of COLONY_BUILDINGS) {
+    const lvl = state.colony[b.id] || 0;
+    if (lvl > 0) {
+      built++;
+      totalLvls += lvl;
+      gpm += b.gpm * lvl;
+      pop += b.pop * lvl;
+      spd += b.spd * lvl;
+      sell += b.sell * lvl;
+      hp += b.hp * lvl;
+      gem += b.gem * lvl;
+    }
+  }
+  return { gpm: Math.round(gpm * prestigeMult()), pop, spd, sell, hp, gem, built, totalLvls };
+}
+
+export function pendingColonyGold() {
+  const { gpm } = getColonySummary();
+  if (gpm <= 0) return 0;
+  const elapsedMin = Math.min(1440, Math.max(0, (Date.now() - state.lastColonyCollect) / 60000));
+  return Math.floor(elapsedMin * gpm);
+}
+
+export function collectColonyGold() {
+  const amt = pendingColonyGold();
+  state.lastColonyCollect = Date.now();
+  if (amt > 0) state.gold += amt;
+  saveState();
+  return amt;
+}
+
+export function buyColonyBuilding(id) {
+  const b = COLONY_BUILDINGS.find((x) => x.id === id);
+  if (!b) return 'invalid';
+  const lvl = state.colony[id] || 0;
+  if (lvl >= 5) return 'maxed';
+  const cost = colonyBuildingCost(b);
+  if (state.gold < cost) return 'need_gold';
+  const accrued = pendingColonyGold();
+  state.lastColonyCollect = Date.now();
+  state.gold = state.gold + accrued - cost;
+  state.colony[id] = lvl + 1;
+  saveState();
+  return lvl === 0 ? 'built' : 'upgraded';
+}
 
 export function buyOrSelectMiner(idx) {
   if (state.unlockedMiners.includes(idx)) {
@@ -155,22 +243,24 @@ export function doPrestige() {
 export function getStats() {
   const now = Date.now();
   const miner = activeMiner();
+  const col = getColonySummary();
   const spdMult = now < state.boosts.speedUntil ? 2 : 1;
   const visBonus = (now < state.boosts.visUntil ? 4 : 0) + (state.perks.drone ? 1.5 : 0) + miner.vis;
   const droneSpd = state.perks.drone ? 1.15 : 1;
-  const pickPower = (1 + state.upgrades.pick * 0.35) * spdMult * droneSpd * miner.spd;
+  const pickPower = (1 + state.upgrades.pick * 0.35) * spdMult * droneSpd * miner.spd * (1 + col.spd);
   return {
-    mineTimeMs: Math.max(75, Math.round(MINES[state.currentMine].mineMs / pickPower)),
+    mineTimeMs: Math.max(65, Math.round(MINES[state.currentMine].mineMs / pickPower)),
     bossDps: 28 * pickPower,
-    moveDelayMs: Math.max(55, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult * Math.sqrt(miner.spd)))),
+    moveDelayMs: Math.max(50, Math.round(240 / ((1 + state.upgrades.boots * 0.2) * spdMult * Math.sqrt(miner.spd)))),
     visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus,
-    maxHp: 50 + (state.upgrades.pick + state.upgrades.boots + state.upgrades.helmet) * 10 + miner.hp
+    maxHp: 50 + (state.upgrades.pick + state.upgrades.boots + state.upgrades.helmet) * 10 + miner.hp + col.hp
   };
 }
 
 export function rollGemDrop(tileType) {
   const mine = MINES[state.currentMine];
   const miner = activeMiner();
+  const col = getColonySummary();
   const keys = Object.keys(GEMS);
   const total = mine.weights.reduce((a, b) => a + b, 0);
   let r = Math.random() * total, idx = 0;
@@ -181,7 +271,7 @@ export function rollGemDrop(tileType) {
   if (tileType === 3 && idx < keys.length - 1) idx++;
   const chosen = keys[idx];
   const [minY, maxY] = mine.yield;
-  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult() * miner.gems;
+  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult() * miner.gems * (1 + col.gem);
   const qty = Math.floor((minY + Math.random() * (maxY - minY)) * mult);
   state.gems[chosen] += qty;
   state.stats.rocksMined++;
@@ -200,7 +290,7 @@ export function clearCurrentMine() {
     state.unlockedMines.push(next);
     unlockedName = MINES[next].name;
   }
-  const bonusGold = Math.round((25 + idx * 25) * prestigeMult());
+  const bonusGold = Math.round((25 + idx * 35) * prestigeMult());
   state.gold += bonusGold;
   saveState();
   return { bonusGold, unlockedName, needsPuzzle: next < MINES.length && !state.solvedPuzzles.includes(idx) };
@@ -209,7 +299,7 @@ export function clearCurrentMine() {
 export function markPuzzleSolved(idx) {
   if (!state.solvedPuzzles.includes(idx)) {
     state.solvedPuzzles.push(idx);
-    state.gold += 30;
+    state.gold += 30 + idx * 10;
   }
   const next = idx + 1;
   let unlockedName = null;
@@ -226,7 +316,8 @@ export function sellGem(q) {
   const units = Math.floor(state.gems[q] / rate);
   if (units <= 0) return 0;
   state.gems[q] -= units * rate;
-  const earned = Math.round(units * (state.perks.vip ? 2 : 1) * prestigeMult());
+  const col = getColonySummary();
+  const earned = Math.round(units * (state.perks.vip ? 2 : 1) * prestigeMult() * (1 + col.sell));
   state.gold += earned;
   saveState();
   return earned;
