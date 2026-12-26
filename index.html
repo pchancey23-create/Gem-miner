@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0d14" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <title>Gem Miner 3D</title>
+  <title>Gem Miner 3D Colony</title>
   <script type="importmap">
     {
       "imports": {
@@ -79,32 +79,34 @@
     #panel {
       position: absolute; inset: 0; z-index: 10;
       display: none; flex-direction: column; gap: 10px;
-      padding: 12px; overflow-y: auto;
+      padding: 10px; overflow-y: auto;
       background: #0b0e17;
     }
     .card {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       background: #141927; border: 1px solid #263046;
-      border-radius: 12px; padding: 11px 12px;
+      border-radius: 12px; padding: 10px 11px;
     }
-    .sub { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+    .sub { font-size: 11px; color: #94a3b8; margin-top: 3px; }
     .act-btn {
       flex-shrink: 0;
       background: linear-gradient(180deg, #10b981, #059669);
       color: #03150e; border: none; border-radius: 9px;
-      padding: 9px 13px; font-weight: 800; font-size: 13px;
+      padding: 8px 11px; font-weight: 800; font-size: 12px;
     }
     .act-btn:disabled { background: #1e293b; color: #64748b; }
     #tabs {
       flex-shrink: 0;
-      display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;
-      padding: 8px 6px max(8px, env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;
+      padding: 6px 4px max(8px, env(safe-area-inset-bottom));
       background: #111522; border-top: 1px solid #1e293b;
     }
     .tab {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       background: #1a2133; color: #94a3b8; border: 1px solid #263046;
-      border-radius: 9px; padding: 9px 2px; font-size: 11px; font-weight: 700;
+      border-radius: 8px; padding: 6px 1px; font-size: 9px; font-weight: 700;
     }
+    .tab span { font-size: 14px; line-height: 1; }
     .tab.active {
       background: #10b981; color: #03150e; border-color: #34d399;
     }
@@ -113,12 +115,12 @@
 <body>
   <div id="app">
     <header id="hud">
-      <span id="mine-label">Coal Mine</span>
+      <span id="mine-label">🏝️ Colony Island</span>
       <span id="hp-label">HP 50/50</span>
       <span id="gold-label">0g</span>
       <button id="mute-btn" aria-label="Toggle sound">🔊</button>
     </header>
-    <div id="boost-bar">Loading 3D Mine...</div>
+    <div id="boost-bar">Loading 3D Colony...</div>
 
     <main id="stage">
       <canvas id="game"></canvas>
@@ -129,12 +131,13 @@
     </main>
 
     <nav id="tabs">
-      <button class="tab active" data-tab="mine">⛏️ Mine</button>
-      <button class="tab" data-tab="bag">💎 Bag</button>
-      <button class="tab" data-tab="upgrades">⚡ Gear</button>
-      <button class="tab" data-tab="mines">🗺️ Mines</button>
-      <button class="tab" data-tab="casino">🎰 Casino</button>
-      <button class="tab" data-tab="shop">🛒 Shop</button>
+      <button class="tab active" data-tab="island"><span>🏝️</span>Island</button>
+      <button class="tab" data-tab="mine"><span>⛏️</span>Mine</button>
+      <button class="tab" data-tab="bag"><span>💎</span>Bag</button>
+      <button class="tab" data-tab="upgrades"><span>⚡</span>Gear</button>
+      <button class="tab" data-tab="mines"><span>🗺️</span>Mines</button>
+      <button class="tab" data-tab="casino"><span>🎰</span>Casino</button>
+      <button class="tab" data-tab="shop"><span>🛒</span>Shop</button>
     </nav>
   </div>
 
@@ -142,7 +145,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
-    import('./game.js?v=20');
+    import('./game.js?v=21');
   </script>
 </body>
 </html>
