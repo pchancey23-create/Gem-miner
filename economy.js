@@ -1,37 +1,37 @@
 const SAVE_KEY = 'gem_miner_save_v1';
 
 export const GEMS = {
-  crude:    { name: 'Crude',    rate: 1000, color: '#9ca3af' },
-  flawed:   { name: 'Flawed',   rate: 500,  color: '#60a5fa' },
-  normal:   { name: 'Normal',   rate: 250,  color: '#34d399' },
-  pristine: { name: 'Pristine', rate: 125,  color: '#c084fc' },
-  perfect:  { name: 'Perfect',  rate: 50,   color: '#fbbf24' }
+  crude:    { name: 'Crude',    rate: 1000, color: '#cbd5e1' },
+  flawed:   { name: 'Flawed',   rate: 500,  color: '#38bdf8' },
+  normal:   { name: 'Normal',   rate: 250,  color: '#00ff9d' },
+  pristine: { name: 'Pristine', rate: 125,  color: '#e879f9' },
+  perfect:  { name: 'Perfect',  rate: 50,   color: '#fde047' }
 };
 
-// 12 Ascending Mine Tiers (Coal -> Quantum Core)
+// 12 Ascending Mine Tiers with bright, vivid jewel-tone rock & vein colors
 export const MINES = [
-  { name: 'Coal Mine',     cost: 0,     mineMs: 450,  bossHp: 120,  rock: '#2b2f38', vein: '#64748b', yield: [40,   80],   weights: [75, 20, 4,  1,  0] },
-  { name: 'Copper Mine',   cost: 500,   mineMs: 700,  bossHp: 200,  rock: '#3d2c24', vein: '#d97742', yield: [80,   150],  weights: [45, 35, 15, 4,  1] },
-  { name: 'Iron Mine',     cost: 500,   mineMs: 1000, bossHp: 300,  rock: '#353942', vein: '#94a3b8', yield: [130,  230],  weights: [25, 35, 28, 10, 2] },
-  { name: 'Emerald Mine',  cost: 500,   mineMs: 1350, bossHp: 420,  rock: '#1e352b', vein: '#10b981', yield: [200,  340],  weights: [10, 25, 38, 22, 5] },
-  { name: 'Ruby Mine',     cost: 500,   mineMs: 1750, bossHp: 560,  rock: '#3b1f27', vein: '#f43f5e', yield: [280,  460],  weights: [5,  15, 30, 35, 15] },
-  { name: 'Diamond Mine',  cost: 500,   mineMs: 2150, bossHp: 720,  rock: '#1c2f42', vein: '#38bdf8', yield: [380,  620],  weights: [0,  5,  20, 40, 35] },
-  { name: 'Uranium Mine',  cost: 500,   mineMs: 2550, bossHp: 950,  rock: '#1f2b1b', vein: '#84cc16', yield: [520,  820],  weights: [0,  0,  10, 35, 55] },
-  { name: 'Titanium Mine', cost: 1200,  mineMs: 3000, bossHp: 1250, rock: '#2d3748', vein: '#e2e8f0', yield: [700,  1100], weights: [0,  0,  5,  30, 65] },
-  { name: 'Platinum Mine', cost: 2000,  mineMs: 3500, bossHp: 1650, rock: '#27272a', vein: '#f8fafc', yield: [950,  1450], weights: [0,  0,  2,  23, 75] },
-  { name: 'Obsidian Mine', cost: 3500,  mineMs: 4100, bossHp: 2200, rock: '#181024', vein: '#a855f7', yield: [1300, 1950], weights: [0,  0,  0,  18, 82] },
-  { name: 'Mythril Mine',  cost: 6000,  mineMs: 4750, bossHp: 2900, rock: '#0f2a38', vein: '#2dd4bf', yield: [1800, 2700], weights: [0,  0,  0,  10, 90] },
-  { name: 'Quantum Core',  cost: 10000, mineMs: 5500, bossHp: 3800, rock: '#1e102e', vein: '#f472b6', yield: [2500, 3800], weights: [0,  0,  0,  4,  96] }
+  { name: 'Coal Mine',     cost: 0,     mineMs: 450,  bossHp: 120,  rock: '#4b5563', vein: '#cbd5e1', yield: [40,   80],   weights: [75, 20, 4,  1,  0] },
+  { name: 'Copper Mine',   cost: 500,   mineMs: 700,  bossHp: 200,  rock: '#6b4632', vein: '#ff7b29', yield: [80,   150],  weights: [45, 35, 15, 4,  1] },
+  { name: 'Iron Mine',     cost: 500,   mineMs: 1000, bossHp: 300,  rock: '#525b6e', vein: '#e2e8f0', yield: [130,  230],  weights: [25, 35, 28, 10, 2] },
+  { name: 'Emerald Mine',  cost: 500,   mineMs: 1350, bossHp: 420,  rock: '#245946', vein: '#00ff9d', yield: [200,  340],  weights: [10, 25, 38, 22, 5] },
+  { name: 'Ruby Mine',     cost: 500,   mineMs: 1750, bossHp: 560,  rock: '#63293a', vein: '#ff2e63', yield: [280,  460],  weights: [5,  15, 30, 35, 15] },
+  { name: 'Diamond Mine',  cost: 500,   mineMs: 2150, bossHp: 720,  rock: '#254c70', vein: '#00e5ff', yield: [380,  620],  weights: [0,  5,  20, 40, 35] },
+  { name: 'Uranium Mine',  cost: 500,   mineMs: 2550, bossHp: 950,  rock: '#2f4d22', vein: '#a3ff00', yield: [520,  820],  weights: [0,  0,  10, 35, 55] },
+  { name: 'Titanium Mine', cost: 1200,  mineMs: 3000, bossHp: 1250, rock: '#475569', vein: '#f8fafc', yield: [700,  1100], weights: [0,  0,  5,  30, 65] },
+  { name: 'Platinum Mine', cost: 2000,  mineMs: 3500, bossHp: 1650, rock: '#52525b', vein: '#fef08a', yield: [950,  1450], weights: [0,  0,  2,  23, 75] },
+  { name: 'Obsidian Mine', cost: 3500,  mineMs: 4100, bossHp: 2200, rock: '#3b1f5e', vein: '#d946ef', yield: [1300, 1950], weights: [0,  0,  0,  18, 82] },
+  { name: 'Mythril Mine',  cost: 6000,  mineMs: 4750, bossHp: 2900, rock: '#164e63', vein: '#00ffd5', yield: [1800, 2700], weights: [0,  0,  0,  10, 90] },
+  { name: 'Quantum Core',  cost: 10000, mineMs: 5500, bossHp: 3800, rock: '#4a156e', vein: '#ff2cf5', yield: [2500, 3800], weights: [0,  0,  0,  4,  96] }
 ];
 
 // 6 Ascending Miner Tiers (starts at 850 Gold)
 export const MINERS = [
-  { name: 'Rookie Prospector',   cost: 0,     spd: 1.0,  gems: 1.0,  hp: 0,   vis: 0,   suit: '#1d4ed8', sleeve: '#b91c1c', hat: '#eab308', aura: null },
-  { name: 'Ironclad Excavator',  cost: 850,   spd: 1.25, gems: 1.25, hp: 25,  vis: 0.3, suit: '#475569', sleeve: '#334155', hat: '#f97316', aura: null },
-  { name: 'Emerald Ranger',      cost: 1700,  spd: 1.55, gems: 1.5,  hp: 55,  vis: 0.7, suit: '#047857', sleeve: '#065f46', hat: '#10b981', aura: 'rgba(16,185,129,0.22)' },
-  { name: 'Crimson Exo-Miner',   cost: 3400,  spd: 1.9,  gems: 1.85, hp: 95,  vis: 1.1, suit: '#9f1239', sleeve: '#18181b', hat: '#f43f5e', aura: 'rgba(244,63,94,0.25)' },
-  { name: 'Diamond Cyborg',      cost: 6800,  spd: 2.35, gems: 2.3,  hp: 150, vis: 1.6, suit: '#0284c7', sleeve: '#0f172a', hat: '#38bdf8', aura: 'rgba(56,189,248,0.28)' },
-  { name: 'Uranium Titan',       cost: 13600, spd: 3.0,  gems: 3.0,  hp: 230, vis: 2.2, suit: '#1a2e05', sleeve: '#111827', hat: '#84cc16', aura: 'rgba(132,204,22,0.34)' }
+  { name: 'Rookie Prospector',   cost: 0,     spd: 1.0,  gems: 1.0,  hp: 0,   vis: 0,   suit: '#2563eb', sleeve: '#dc2626', hat: '#facc15', aura: null },
+  { name: 'Ironclad Excavator',  cost: 850,   spd: 1.25, gems: 1.25, hp: 25,  vis: 0.3, suit: '#64748b', sleeve: '#334155', hat: '#ff7b00', aura: null },
+  { name: 'Emerald Ranger',      cost: 1700,  spd: 1.55, gems: 1.5,  hp: 55,  vis: 0.7, suit: '#059669', sleeve: '#047857', hat: '#00ff9d', aura: 'rgba(0,255,157,0.32)' },
+  { name: 'Crimson Exo-Miner',   cost: 3400,  spd: 1.9,  gems: 1.85, hp: 95,  vis: 1.1, suit: '#e11d48', sleeve: '#18181b', hat: '#ff2e63', aura: 'rgba(255,46,99,0.35)' },
+  { name: 'Diamond Cyborg',      cost: 6800,  spd: 2.35, gems: 2.3,  hp: 150, vis: 1.6, suit: '#0284c7', sleeve: '#0f172a', hat: '#00e5ff', aura: 'rgba(0,229,255,0.38)' },
+  { name: 'Uranium Titan',       cost: 13600, spd: 3.0,  gems: 3.0,  hp: 230, vis: 2.2, suit: '#3f6212', sleeve: '#111827', hat: '#a3ff00', aura: 'rgba(163,255,0,0.42)' }
 ];
 
 // 20 3D Colony Island Buildings & Amenities (starts at 1,000 Gold, upgradeable Lv 1..5)
