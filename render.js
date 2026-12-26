@@ -132,14 +132,22 @@ export function drawCracks(ctx, tx, ty, pct, TILE) {
   ctx.fillRect(tx * TILE + 7, ty * TILE + TILE - 10, (TILE - 14) * pct, 5);
 }
 
-export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
+export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE, miner) {
   const cx = px + TILE / 2, cy = py + TILE / 2;
   const s = TILE / 60;
   const bob = Math.sin(stepPhase) * 2.8;
+  const m = miner || { suit: '#1d4ed8', sleeve: '#b91c1c', hat: '#eab308', aura: null };
 
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(s, s);
+
+  if (m.aura) {
+    ctx.fillStyle = m.aura;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.beginPath();
@@ -160,16 +168,16 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
   drawBoot(-11, 11 + bob);
   drawBoot(2, 11 - bob);
 
-  ctx.fillStyle = '#b91c1c';
+  ctx.fillStyle = m.sleeve;
   ctx.fillRect(-15, -3, 6, 11);
   ctx.fillRect(9, -3, 6, 11);
   ctx.fillStyle = '#52525b';
   ctx.fillRect(-15, 6, 6, 4);
   ctx.fillRect(9, 6, 6, 4);
 
-  ctx.fillStyle = '#1d4ed8';
+  ctx.fillStyle = m.suit;
   ctx.fillRect(-10, -4, 20, 16);
-  ctx.fillStyle = '#2563eb';
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
   ctx.fillRect(-10, -4, 5, 6);
   ctx.fillRect(5, -4, 5, 6);
   ctx.fillStyle = '#fbbf24';
@@ -202,16 +210,20 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
     ctx.beginPath();
     ctx.arc(ex * 0.4, -7, 7.5, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.fill();
-    ctx.fillStyle = '#111';
-    ctx.fillRect(ex - 4, -12, 2.5, 3);
-    ctx.fillRect(ex + 1.5, -12, 2.5, 3);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(ex - 3.5, -12, 1, 1);
-    ctx.fillRect(ex + 2, -12, 1, 1);
+    if (m.aura) {
+      ctx.fillStyle = m.hat;
+      ctx.fillRect(ex - 6, -13, 12, 4);
+    } else {
+      ctx.fillStyle = '#111';
+      ctx.fillRect(ex - 4, -12, 2.5, 3);
+      ctx.fillRect(ex + 1.5, -12, 2.5, 3);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(ex - 3.5, -12, 1, 1);
+      ctx.fillRect(ex + 2, -12, 1, 1);
+    }
   }
 
-  const hatCol = upgrades.helmet >= 3 ? '#38bdf8' : upgrades.helmet >= 1 ? '#fbbf24' : '#eab308';
-  ctx.fillStyle = hatCol;
+  ctx.fillStyle = m.hat;
   ctx.beginPath();
   ctx.arc(0, -14, 11, Math.PI, 0);
   ctx.fill();
@@ -239,7 +251,7 @@ export function drawMiner(ctx, px, py, dir, stepPhase, digPct, upgrades, TILE) {
   ctx.moveTo(0, 9);
   ctx.lineTo(0, -16);
   ctx.stroke();
-  ctx.strokeStyle = pickColor(upgrades.pick);
+  ctx.strokeStyle = m.aura ? m.hat : pickColor(upgrades.pick);
   ctx.lineWidth = 4.5;
   ctx.beginPath();
   ctx.moveTo(-10, -11);
