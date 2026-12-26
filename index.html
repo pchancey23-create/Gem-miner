@@ -17,9 +17,10 @@
     }
     #hud {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 14px; background: #161a23; border-bottom: 1px solid #262c3a;
-      font-size: 14px; font-weight: 700; gap: 8px; flex-shrink: 0;
+      padding: 9px 12px; background: #161a23; border-bottom: 1px solid #262c3a;
+      font-size: 13px; font-weight: 700; gap: 6px; flex-shrink: 0;
     }
+    #mute-btn { background: none; border: none; font-size: 16px; padding: 0 2px; }
     .gold { color: #ffd166; }
     #boost-bar { font-size: 11px; color: #00ff88; text-align: center; background: #121620; padding: 3px; min-height: 18px; flex-shrink: 0; }
     #stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
@@ -75,7 +76,8 @@
   <div id="hud">
     <span id="mine-label">Coal Mine</span>
     <span id="hp-label" style="color:#ff6b6b">HP 50/50</span>
-    <span class="gold" id="gold-label">0 Gold</span>
+    <span class="gold" id="gold-label">0g</span>
+    <button id="mute-btn">🔊</button>
   </div>
   <div id="boost-bar">Loading...</div>
 
@@ -96,7 +98,7 @@
   </div>
 
   <script type="module">
-    import('./game.js?v=18').catch((err) => {
+    import('./game.js?v=19').catch((err) => {
       document.getElementById('boost-bar').textContent = 'Error: ' + err.message;
     });
     if ('serviceWorker' in navigator) {
