@@ -1,28 +1,40 @@
 import {
-  GEMS, MINES, SHOP_ITEMS, state, upgradeCost, nextUnlockIndex, getStats,
+  GEMS, MINES, SHOP_ITEMS, BOUNTIES, state, upgradeCost, nextUnlockIndex, getStats,
   rollGemDrop, clearCurrentMine, markPuzzleSolved, sellGem, sellAllGems, buyUpgrade,
-  buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty
+  buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
+  canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState
 } from './economy.js?v=11';
-import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars, drawEnemy } from './render.js?v=11';
+import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars, drawEnemy, drawDrone } from './render.js?v=12';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { renderCasino } from './casino.js?v=1';
+import { sfx, muted, toggleMute } from './sfx.js?v=1';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const hudMine = document.getElementById('mine-label');
 const hudHp = document.getElementById('hp-label');
 const hudGold = document.getElementById('gold-label');
+const muteBtn = document.getElementById('mute-btn');
 const boostBar = document.getElementById('boost-bar');
 const panel = document.getElementById('panel');
 
+muteBtn.textContent = muted ? '🔇' : '🔊';
+muteBtn.addEventListener('click', () => { muteBtn.textContent = toggleMute() ? '🔇' : '🔊'; });
+
 const GRID = 11, TILE = 62, CENTER = 5;
 let map = [], player = { x: CENTER, y: CENTER };
+let visX = CENTER, visY = CENTER;
+let shakeAmt = 0;
 let hp = getStats().maxHp;
 let facing = 'down', stepPhase = 0;
 let heldDir = null, lastMove = 0, stunUntil = 0;
 let digging = null, boss = null, puzzleOpen = false;
-const enemies = [], floats = [], particles = [];
+const enemies = [], floats = [], particles = [], dust = [];
 let enemyId = 1, activeTab = 'mine', lastFrame = performance.now();
+
+for (let i = 0; i < 24; i++) {
+  dust.push({ x: Math.random() * GRID * TILE, y: Math.random() * GRID * TILE, vx: (Math.random() - 0.5) * 0.25, vy: -0.15 - Math.random() * 0.35, r: 1 + Math.random() * 2 });
+}
 
 function countRocks() {
   let n = 0;
@@ -38,6 +50,7 @@ function generateFloor() {
     })
   );
   player = { x: CENTER, y: CENTER };
+  visX = CENTER; visY = CENTER;
   hp = getStats().maxHp;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) map[CENTER + dy][CENTER + dx] = 0;
 
@@ -72,6 +85,8 @@ function triggerShrinePuzzle(sx, sy, now) {
       puzzleOpen = false;
       panel.style.display = 'none';
       const res = markPuzzleSolved(cur);
+      sfx.shrine();
+      shakeAmt = 8;
       spawnParticles(sx, sy, '#c084fc', 24);
       spawnParticles(sx, sy, '#fbbf24', 18);
       const msg = res.unlockedName
@@ -103,12 +118,14 @@ function spawnEnemy(x, y, now) {
 
 function spawnBoss(now) {
   const mine = MINES[state.currentMine];
-  if (player.x === CENTER && player.y === CENTER) player.y = Math.min(GRID - 1, CENTER + 2);
+  if (player.x === CENTER && player.y === CENTER) { player.y = Math.min(GRID - 1, CENTER + 2); visY = player.y; }
   boss = {
     x: CENTER, y: CENTER, hp: mine.bossHp, maxHp: mine.bossHp,
     nextAttack: now + 2600, charging: false, chargeStart: 0, chargeMs: 1200,
     blastRadius: 2.35, hitFlash: 0, shieldStage: 0
   };
+  sfx.bossSlam();
+  shakeAmt = 10;
   spawnParticles(CENTER, CENTER, mine.vein, 24);
   floats.push({ x: CENTER * TILE + TILE / 2, y: CENTER * TILE - 10, text: 'BOSS AWAKENED!', color: '#ef4444', life: 70 });
 }
@@ -128,11 +145,13 @@ function dropShieldRocks(count) {
 
 function damagePlayer(amount, label) {
   hp = Math.max(0, hp - amount);
+  sfx.hurt();
+  shakeAmt = 7;
   floats.push({ x: player.x * TILE + TILE / 2, y: player.y * TILE, text: label, color: '#ef4444', life: 60 });
   if (hp <= 0) {
-    applyKnockoutPenalty();
+    const lost = applyKnockoutPenalty();
     generateFloor();
-    floats.push({ x: player.x * TILE + TILE / 2, y: player.y * TILE - 12, text: 'KNOCKED OUT! Lost 15% bag gems', color: '#ef4444', life: 90 });
+    floats.push({ x: player.x * TILE + TILE / 2, y: player.y * TILE - 12, text: lost ? 'KNOCKED OUT! Lost 15% bag gems' : 'VIP REVIVE! 0% gems lost!', color: lost ? '#ef4444' : '#00ff88', life: 90 });
   }
 }
 
@@ -154,16 +173,21 @@ function updateHud() {
   const cur = state.currentMine;
   hudMine.textContent = MINES[cur].name;
   hudHp.textContent = `HP ${Math.ceil(hp)}/${maxHp}`;
-  hudGold.textContent = `${state.gold.toLocaleString()} Gold`;
+  hudGold.textContent = `${state.gold.toLocaleString()}g`;
 
-  const shrineHint = cur < MINES.length - 1
-    ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Find Shrine')
-    : 'Peak Mine';
-  const status = boss
-    ? `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Dodge red ring!)`
-    : enemies.length > 0
+  let status;
+  if (state.stats.rocksMined < 3 && state.gold === 0) {
+    status = 'Tip: Drag green thumbstick into rocks to mine!';
+  } else if (boss) {
+    status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Dodge red ring!)`;
+  } else {
+    const shrineHint = cur < MINES.length - 1
+      ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Find Shrine')
+      : 'Peak Mine';
+    status = enemies.length > 0
       ? `⚔️ ${enemies.length} enemy · Rocks: ${countRocks()} · ${shrineHint}`
       : `Rocks: ${countRocks()} · ${shrineHint}`;
+  }
   boostBar.textContent = activeBoostText(status);
 }
 
@@ -220,14 +244,27 @@ function addCard(title, sub, btnText, disabled, onClick) {
 function renderPanel() {
   panel.innerHTML = '';
   updateHud();
+
   if (activeTab === 'bag') {
+    const vipTag = state.perks.vip ? ' (2× VIP!)' : '';
     const totalGold = Object.keys(GEMS).reduce((s, q) => s + Math.floor(state.gems[q] / GEMS[q].rate), 0);
-    addCard('Sell All Gems', 'Convert all eligible gems into Gold', `Sell (+${totalGold}g)`, totalGold === 0, () => { sellAllGems(); renderPanel(); });
+    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold', 'Sell', totalGold === 0, () => {
+      if (sellAllGems() > 0) sfx.coin();
+      renderPanel();
+    });
     Object.entries(GEMS).forEach(([q, info]) => {
-      const count = state.gems[q], earned = Math.floor(count / info.rate);
-      addCard(`${info.name} Gems: ${count.toLocaleString()}`, `${info.rate.toLocaleString()} = 1 Gold`, `Sell (+${earned}g)`, earned === 0, () => { sellGem(q); renderPanel(); });
+      const count = state.gems[q], units = Math.floor(count / info.rate);
+      addCard(`${info.name} Gems: ${count.toLocaleString()}`, `${info.rate.toLocaleString()} = 1 Base Gold`, 'Sell', units === 0, () => {
+        if (sellGem(q) > 0) sfx.coin();
+        renderPanel();
+      });
     });
   } else if (activeTab === 'upgrades') {
+    if (canClaimDaily()) {
+      addCard(`🎁 Daily Bonus (Day ${Math.min(7, state.dailyStreak + 1)})`, 'Free Gold + Speed Boost on Day 3+', 'Claim!', false, () => {
+        claimDaily(); sfx.jackpot(); renderPanel();
+      });
+    }
     [
       ['pick', 'Pickaxe', 'Faster mining, stronger combat & +10 Max HP'],
       ['boots', 'Boots', 'Faster movement, dodging & +10 Max HP'],
@@ -235,11 +272,26 @@ function renderPanel() {
     ].forEach(([key, name, desc]) => {
       const lvl = state.upgrades[key], cost = upgradeCost(key);
       addCard(`${name} (Lv ${lvl})`, desc, `${cost.toLocaleString()}g`, state.gold < cost, () => {
-        if (buyUpgrade(key)) hp = Math.min(getStats().maxHp, hp + 10);
+        if (buyUpgrade(key)) { hp = Math.min(getStats().maxHp, hp + 10); sfx.coin(); }
+        renderPanel();
+      });
+    });
+    BOUNTIES.forEach((b) => {
+      const done = state.claimedBounties.includes(b.id);
+      const prog = Math.min(b.target, state.stats[b.stat]);
+      addCard(`🏆 ${b.title} (${prog}/${b.target})`, `${b.desc} → +${b.reward}g`, done ? 'Claimed' : `Claim +${b.reward}g`, done || prog < b.target, () => {
+        if (claimBounty(b.id) > 0) sfx.jackpot();
         renderPanel();
       });
     });
   } else if (activeTab === 'mines') {
+    if (canPrestige()) {
+      addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +25% Gem & Gold boost', 'Prestige!', false, () => {
+        if (confirm('Prestige resets mines & upgrades for a permanent +25% boost. Continue?')) {
+          doPrestige(); sfx.jackpot(); generateFloor(); renderPanel();
+        }
+      });
+    }
     const nextIdx = nextUnlockIndex();
     MINES.forEach((m, idx) => {
       const unlocked = state.unlockedMines.includes(idx);
@@ -249,12 +301,12 @@ function renderPanel() {
       const sub = idx === MINES.length - 1
         ? (bossOk ? 'Peak Mine Conquered ✓' : unlocked ? 'Defeat the Uranium Boss!' : isNext ? 'Clear Diamond Boss + Shrine OR buy 500g' : 'Unlock previous mine first')
         : unlocked
-          ? `Boss: ${bossOk ? '✓' : '✗'}  ·  Mine Shrine (${PUZZLE_NAMES[idx]}): ${puzOk ? '✓' : 'Find 🔮 in mine'}`
+          ? `Boss: ${bossOk ? '✓' : '✗'} · Shrine (${PUZZLE_NAMES[idx]}): ${puzOk ? '✓' : 'Find 🔮'}`
           : isNext ? 'Beat previous Boss + Shrine OR buy 500g' : 'Unlock previous mine first';
       const label = isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy (${m.cost}g)` : 'Locked';
       addCard(m.name, sub, label, isCurrent || (!unlocked && (!isNext || state.gold < m.cost)), () => {
         const res = buyOrSelectMine(idx);
-        if (res === 'selected' || res === 'bought') generateFloor();
+        if (res === 'selected' || res === 'bought') { sfx.coin(); generateFloor(); }
         renderPanel();
       });
     });
@@ -262,7 +314,11 @@ function renderPanel() {
     renderCasino(panel, updateHud);
   } else if (activeTab === 'shop') {
     SHOP_ITEMS.forEach((item) => {
-      addCard(item.name, item.desc, item.price, false, async () => { await buyShopItem(item); renderPanel(); });
+      const owned = item.once && state.perks[item.type];
+      addCard(item.name, item.desc, owned ? 'Owned ✓' : item.price, owned, async () => {
+        if (await buyShopItem(item)) sfx.jackpot();
+        renderPanel();
+      });
     });
     addCard('Reset Progress', 'Start over from 0 Gold & Coal Mine', 'Reset', false, () => {
       if (confirm('Erase all Gem Miner progress and start over?')) {
@@ -282,6 +338,10 @@ function loop(now) {
   const stunned = now < stunUntil;
   const livePlay = activeTab === 'mine' && !puzzleOpen;
   let digPct = 0;
+
+  visX += (player.x - visX) * Math.min(1, dt * 16);
+  visY += (player.y - visY) * Math.min(1, dt * 16);
+  if (shakeAmt > 0.2) shakeAmt *= 0.85; else shakeAmt = 0;
 
   if (livePlay) {
     for (const e of enemies) {
@@ -313,6 +373,8 @@ function loop(now) {
       boss.charging = true; boss.chargeStart = now;
     } else if (boss.charging && now - boss.chargeStart >= boss.chargeMs) {
       boss.charging = false; boss.nextAttack = now + 3200;
+      sfx.bossSlam();
+      shakeAmt = 10;
       spawnParticles(boss.x, boss.y, '#ef4444', 20);
       if (Math.hypot(player.x - boss.x, player.y - boss.y) <= boss.blastRadius) {
         const kx = Math.sign(player.x - boss.x) || 0, ky = Math.sign(player.y - boss.y) || 1;
@@ -337,10 +399,13 @@ function loop(now) {
       if (targetEnemy) {
         digging = null;
         digPct = (now * 0.005) % 1;
+        if (Math.random() < 0.15) sfx.hitEnemy();
         targetEnemy.hp -= stats.bossDps * dt;
         targetEnemy.hitFlash = 2;
         if (targetEnemy.hp <= 0) {
           enemies.splice(enemies.indexOf(targetEnemy), 1);
+          state.stats.enemiesSlain++; saveState();
+          sfx.veinBreak();
           spawnParticles(tx, ty, '#ef4444', 18);
           const drop = rollGemDrop(2);
           hp = Math.min(stats.maxHp, hp + 6);
@@ -349,11 +414,14 @@ function loop(now) {
       } else if (boss && tx === boss.x && ty === boss.y) {
         digging = null;
         digPct = (now * 0.004) % 1;
+        if (Math.random() < 0.15) sfx.hitEnemy();
         boss.hp -= stats.bossDps * dt;
         boss.hitFlash = 2;
         if (boss.shieldStage === 0 && boss.hp <= boss.maxHp * 0.66) { boss.shieldStage = 1; dropShieldRocks(3); }
         if (boss.shieldStage === 1 && boss.hp <= boss.maxHp * 0.33) { boss.shieldStage = 2; dropShieldRocks(3); }
         if (boss.hp <= 0) {
+          sfx.jackpot();
+          shakeAmt = 14;
           spawnParticles(boss.x, boss.y, '#fbbf24', 35);
           spawnParticles(boss.x, boss.y, mine.vein, 25);
           const drop = rollGemDrop(3);
@@ -384,6 +452,9 @@ function loop(now) {
           const tileType = map[ty][tx];
           map[ty][tx] = 0;
           const drop = rollGemDrop(tileType);
+          if (tileType === 3) { sfx.jackpot(); shakeAmt = 9; }
+          else if (tileType === 2) sfx.veinBreak();
+          else sfx.rockBreak();
           spawnParticles(tx, ty, tileType === 3 ? '#fbbf24' : tileType === 2 ? mine.vein : '#7a8294');
           if (tileType === 3) spawnParticles(tx, ty, mine.vein);
           floats.push({
@@ -404,8 +475,10 @@ function loop(now) {
   ctx.fillStyle = '#090b0f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const camX = player.x * TILE - canvas.width / 2 + TILE / 2;
-  const camY = player.y * TILE - canvas.height / 2 + TILE / 2;
+  const sx = shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0;
+  const sy = shakeAmt ? (Math.random() - 0.5) * shakeAmt : 0;
+  const camX = visX * TILE - canvas.width / 2 + TILE / 2 + sx;
+  const camY = visY * TILE - canvas.height / 2 + TILE / 2 + sy;
   ctx.save();
   ctx.translate(-camX, -camY);
 
@@ -418,8 +491,19 @@ function loop(now) {
   if (boss) drawBoss(ctx, boss, mine, TILE, now);
   for (const e of enemies) drawEnemy(ctx, e, TILE, now);
 
-  drawMiner(ctx, player.x * TILE, player.y * TILE, facing, stepPhase, digPct, state.upgrades, TILE);
-  if (stunned) drawStunStars(ctx, player.x * TILE, player.y * TILE, TILE, now);
+  const skinUpgrades = state.perks.starter ? { ...state.upgrades, helmet: Math.max(3, state.upgrades.helmet), boots: Math.max(3, state.upgrades.boots) } : state.upgrades;
+  drawMiner(ctx, visX * TILE, visY * TILE, facing, stepPhase, digPct, skinUpgrades, TILE);
+  if (state.perks.drone) drawDrone(ctx, visX * TILE, visY * TILE, TILE, now);
+  if (stunned) drawStunStars(ctx, visX * TILE, visY * TILE, TILE, now);
+
+  ctx.fillStyle = mine.vein;
+  ctx.globalAlpha = 0.28;
+  for (const d of dust) {
+    ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+    d.x += d.vx; d.y += d.vy;
+    if (d.y < 0) { d.y = GRID * TILE; d.x = Math.random() * GRID * TILE; }
+  }
+  ctx.globalAlpha = 1;
 
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
