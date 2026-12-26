@@ -3,10 +3,11 @@ import {
   activeMiner, buyOrSelectMiner, rollGemDrop, clearCurrentMine, markPuzzleSolved, sellGem, sellAllGems,
   buyUpgrade, buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
   canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState
-} from './economy.js?v=11';
+} from './economy.js?v=12';
 import { Mine3DRenderer } from './render3d.js?v=1';
+import { renderIslandView, disposeIsland } from './island3d.js?v=1';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
-import { renderCasino } from './casino.js?v=1';
+import { renderCasino, disposeCasino } from './casino.js?v=2';
 import { sfx, muted, toggleMute } from './sfx.js?v=1';
 
 const canvas = document.getElementById('game');
@@ -32,7 +33,7 @@ let facing = 'down', stepPhase = 0;
 let heldDir = null, lastMove = 0, stunUntil = 0;
 let digging = null, boss = null, puzzleOpen = false;
 const enemies = [], floats = [];
-let enemyId = 1, activeTab = 'mine', lastFrame = performance.now();
+let enemyId = 1, activeTab = 'island', lastFrame = performance.now();
 
 function addFloat(wx, wz, text, color, life = 50, wy = 1.1) {
   floats.push({ wx, wy, wz, text, color, life });
@@ -82,7 +83,7 @@ function triggerShrinePuzzle(sx, sy, now) {
   const cur = state.currentMine;
 
   openPuzzle(
-    cur,
+    cur % PUZZLE_NAMES.length,
     panel,
     () => {
       map[sy][sx] = 0;
@@ -94,7 +95,7 @@ function triggerShrinePuzzle(sx, sy, now) {
       shakeAmt = 8;
       view3d.spawnParticles(sx, sy, '#c084fc', 20);
       view3d.spawnParticles(sx, sy, '#fbbf24', 16);
-      const msg = res.unlockedName ? `SHRINE SOLVED! ${res.unlockedName} Unlocked!` : `SHRINE SOLVED! +30g (Now beat Boss!)`;
+      const msg = res.unlockedName ? `SHRINE SOLVED! ${res.unlockedName} Unlocked!` : `SHRINE SOLVED! (Now beat Boss!)`;
       addFloat(sx, sy, msg, '#c084fc', 85);
       if (!boss && countRocks() === 0) spawnBoss(now);
     },
@@ -108,11 +109,11 @@ function triggerShrinePuzzle(sx, sy, now) {
 function spawnEnemy(x, y, now) {
   const idx = state.currentMine;
   const roll = Math.random();
-  let kind = 'goblin', maxHp = 35 + idx * 28, dmg = 9 + idx * 6, moveMs = 700, atkMs = 1150, preferGold = false;
+  let kind = 'goblin', maxHp = 35 + idx * 35, dmg = 9 + idx * 6, moveMs = 700, atkMs = 1150, preferGold = false;
   if (idx >= 2 && roll < 0.35) {
-    kind = 'bandit'; maxHp = 50 + idx * 36; dmg = 12 + idx * 8; moveMs = 620; atkMs = 1100; preferGold = true;
+    kind = 'bandit'; maxHp = 50 + idx * 45; dmg = 12 + idx * 8; moveMs = 620; atkMs = 1100; preferGold = true;
   } else if (idx >= 1 && roll < 0.65) {
-    kind = 'golem'; maxHp = 70 + idx * 48; dmg = 15 + idx * 9; moveMs = 980; atkMs = 1450;
+    kind = 'golem'; maxHp = 70 + idx * 60; dmg = 15 + idx * 9; moveMs = 980; atkMs = 1450;
   }
   enemies.push({ id: enemyId++, kind, x, y, hp: maxHp, maxHp, dmg, moveMs, atkMs, preferGold, nextMove: now + 500, nextAtk: now + 800, hitFlash: 0 });
   const label = kind === 'goblin' ? 'Cave Goblin' : kind === 'golem' ? 'Rock Golem' : 'Shadow Bandit';
@@ -164,12 +165,14 @@ generateFloor();
 function updateHud() {
   const maxHp = getStats().maxHp;
   const cur = state.currentMine;
-  hudMine.textContent = MINES[cur].name;
+  hudMine.textContent = activeTab === 'island' ? '🏝️ Colony Island' : MINES[cur].name;
   hudHp.textContent = `HP ${Math.ceil(hp)}/${maxHp}`;
   hudGold.textContent = `${state.gold.toLocaleString()}g`;
 
   let status;
-  if (state.stats.rocksMined < 3 && state.gold === 0) {
+  if (activeTab === 'island') {
+    status = 'Build your 3D Island Colony with Gold from the Mines & Casino!';
+  } else if (state.stats.rocksMined < 3 && state.gold === 0) {
     status = 'Tip: Drag green thumbstick into 3D rocks to mine!';
   } else if (boss) {
     status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Dodge red ring!)`;
@@ -210,14 +213,19 @@ joyBase.addEventListener('touchcancel', resetJoy);
 
 document.getElementById('new-floor').addEventListener('click', generateFloor);
 
+function switchTab(tabId) {
+  puzzleOpen = false;
+  disposeIsland();
+  disposeCasino();
+  activeTab = tabId;
+  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
+  panel.style.display = activeTab === 'mine' ? 'none' : 'flex';
+  if (activeTab !== 'mine') renderPanel();
+  updateHud();
+}
+
 document.querySelectorAll('.tab').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    puzzleOpen = false;
-    activeTab = btn.dataset.tab;
-    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
-    panel.style.display = activeTab === 'mine' ? 'none' : 'flex';
-    if (activeTab !== 'mine') renderPanel();
-  });
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
 function addCard(title, sub, btnText, disabled, onClick) {
@@ -242,13 +250,17 @@ function addSectionLabel(text) {
 }
 
 function renderPanel() {
+  disposeIsland();
+  disposeCasino();
   panel.innerHTML = '';
   updateHud();
 
-  if (activeTab === 'bag') {
+  if (activeTab === 'island') {
+    renderIslandView(panel, updateHud);
+  } else if (activeTab === 'bag') {
     const vipTag = state.perks.vip ? ' (2× VIP!)' : '';
     const totalGold = Object.keys(GEMS).reduce((s, q) => s + Math.floor(state.gems[q] / GEMS[q].rate), 0);
-    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold', 'Sell', totalGold === 0, () => {
+    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold (includes Colony bonuses!)', 'Sell', totalGold === 0, () => {
       if (sellAllGems() > 0) sfx.coin();
       renderPanel();
     });
@@ -305,8 +317,8 @@ function renderPanel() {
     });
   } else if (activeTab === 'mines') {
     if (canPrestige()) {
-      addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +25% Gem & Gold boost', 'Prestige!', false, () => {
-        if (confirm('Prestige resets mines & upgrades for a permanent +25% boost. Continue?')) {
+      addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +25% Gem, Gold & Colony boost', 'Prestige!', false, () => {
+        if (confirm('Prestige resets mines & upgrades for a permanent +25% boost (your Colony Island stays!). Continue?')) {
           doPrestige(); sfx.jackpot(); generateFloor(); renderPanel();
         }
       });
@@ -317,15 +329,16 @@ function renderPanel() {
       const bossOk = state.clearedMines.includes(idx);
       const puzOk = state.solvedPuzzles.includes(idx);
       const isCurrent = state.currentMine === idx, isNext = idx === nextIdx;
+      const puzName = PUZZLE_NAMES[idx % PUZZLE_NAMES.length];
       const sub = idx === MINES.length - 1
-        ? (bossOk ? 'Peak Mine Conquered ✓' : unlocked ? 'Defeat the Uranium Boss!' : isNext ? 'Clear Diamond Boss + Shrine OR buy 500g' : 'Unlock previous mine first')
+        ? (bossOk ? 'Peak Mine Conquered ✓' : unlocked ? 'Defeat the Quantum Core Boss!' : isNext ? `Clear previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : 'Unlock previous mine first')
         : unlocked
-          ? `Boss: ${bossOk ? '✓' : '✗'} · Shrine (${PUZZLE_NAMES[idx]}): ${puzOk ? '✓' : 'Find 🔮'}`
-          : isNext ? 'Beat previous Boss + Shrine OR buy 500g' : 'Unlock previous mine first';
-      const label = isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy (${m.cost}g)` : 'Locked';
+          ? `Boss: ${bossOk ? '✓' : '✗'} · Shrine (${puzName}): ${puzOk ? '✓' : 'Find 🔮'}`
+          : isNext ? `Beat previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : 'Unlock previous mine first';
+      const label = isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy (${m.cost.toLocaleString()}g)` : 'Locked';
       addCard(m.name, sub, label, isCurrent || (!unlocked && (!isNext || state.gold < m.cost)), () => {
         const res = buyOrSelectMine(idx);
-        if (res === 'selected' || res === 'bought') { sfx.coin(); generateFloor(); }
+        if (res === 'selected' || res === 'bought') { sfx.coin(); generateFloor(); switchTab('mine'); return; }
         renderPanel();
       });
     });
@@ -339,8 +352,8 @@ function renderPanel() {
         renderPanel();
       });
     });
-    addCard('Reset Progress', 'Start over from 0 Gold & Coal Mine', 'Reset', false, () => {
-      if (confirm('Erase all Gem Miner progress and start over?')) {
+    addCard('Reset Progress', 'Start over from 0 Gold, bare Island & Coal Mine', 'Reset', false, () => {
+      if (confirm('Erase all progress and start over?')) {
         localStorage.removeItem('gem_miner_save_v1');
         location.reload();
       }
@@ -348,14 +361,23 @@ function renderPanel() {
   }
 }
 
+// Start on the 3D Colony Island (main world)
+switchTab('island');
+
 function loop(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
   updateHud();
+
+  if (activeTab !== 'mine') {
+    requestAnimationFrame(loop);
+    return;
+  }
+
   const stats = getStats();
   const mine = MINES[state.currentMine];
   const stunned = now < stunUntil;
-  const livePlay = activeTab === 'mine' && !puzzleOpen;
+  const livePlay = !puzzleOpen;
   let digPct = 0;
 
   visX += (player.x - visX) * Math.min(1, dt * 15);
@@ -449,7 +471,7 @@ function loop(now) {
           hp = stats.maxHp;
           const msg = res.unlockedName ? `MINE CLEARED! ${res.unlockedName} Unlocked!`
             : res.needsPuzzle ? `BOSS CLEARED! Find & solve 🔮 Shrine!`
-            : `URANIUM BOSS CLEARED! +${res.bonusGold}g`;
+            : `QUANTUM CORE CLEARED! +${res.bonusGold}g`;
           addFloat(boss.x, boss.y, msg, '#00ff88', 95, 1.5);
           addFloat(boss.x, boss.y, `+${res.bonusGold}g & +${drop.qty} ${GEMS[drop.quality].name}`, '#fbbf24', 95, 1.1);
           boss = null;
