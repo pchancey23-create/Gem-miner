@@ -35,21 +35,24 @@ function makeFloorTexture() {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(6, 6);
+  tex.repeat.set(10, 10);
   return tex;
 }
+
+const ELEV_H = 0.72;
 
 export class Mine3DRenderer {
   constructor(canvas, overlayCanvas, gridSize) {
     this.GRID = gridSize;
+    this.CENTER = Math.floor(gridSize / 2);
     this.overlay = overlayCanvas;
     this.oCtx = overlayCanvas.getContext('2d');
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x161d2e);
-    this.scene.fog = new THREE.FogExp2(0x161d2e, 0.055);
+    this.scene.fog = new THREE.FogExp2(0x161d2e, 0.045);
 
-    this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 65);
+    this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 75);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -59,18 +62,14 @@ export class Mine3DRenderer {
     this.scene.add(this.hemi);
 
     this.dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
-    this.dirLight.position.set(8, 18, 10);
+    this.dirLight.position.set(12, 22, 14);
     this.scene.add(this.dirLight);
 
-    this.headlamp = new THREE.PointLight(0xfff7d6, 5.2, 12, 1.1);
+    this.headlamp = new THREE.PointLight(0xfff7d6, 5.4, 13, 1.1);
     this.scene.add(this.headlamp);
 
     const floorGeo = new THREE.PlaneGeometry(gridSize + 6, gridSize + 6);
-    const floorMat = new THREE.MeshStandardMaterial({
-      map: makeFloorTexture(),
-      roughness: 0.85,
-      metalness: 0.1
-    });
+    const floorMat = new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.85, metalness: 0.1 });
     this.floor = new THREE.Mesh(floorGeo, floorMat);
     this.floor.rotation.x = -Math.PI / 2;
     this.floor.position.set((gridSize - 1) / 2, 0, (gridSize - 1) / 2);
@@ -78,13 +77,17 @@ export class Mine3DRenderer {
 
     this._buildMineShaftProps();
 
-    this.rockGeo = new THREE.BoxGeometry(0.94, 0.86, 0.94);
-    this.capGeo = new THREE.DodecahedronGeometry(0.46, 0);
+    this.rockGeo = new THREE.BoxGeometry(0.92, 0.82, 0.92);
+    this.capGeo = new THREE.DodecahedronGeometry(0.45, 0);
+    this.bedrockGeo = new THREE.BoxGeometry(1.0, 1.85, 1.0);
+    this.ledgeGeo = new THREE.BoxGeometry(1.0, ELEV_H, 1.0);
     this.crystalGeo = new THREE.OctahedronGeometry(0.24, 0);
     this.bigCrystalGeo = new THREE.OctahedronGeometry(0.36, 0);
     this.partGeo = new THREE.BoxGeometry(0.13, 0.13, 0.13);
 
     this.tileMeshes = new Map();
+    this.ledgeGroup = new THREE.Group();
+    this.scene.add(this.ledgeGroup);
     this.enemyMeshes = new Map();
     this.particles = [];
     this.bossGroup = null;
@@ -100,50 +103,50 @@ export class Mine3DRenderer {
   }
 
   _buildMineShaftProps() {
+    const C = this.CENTER;
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.82 });
     const railMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 });
     const lanternMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfbbf24, emissiveIntensity: 1.5 });
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.9 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x2a3444, roughness: 0.92 });
 
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.06, 3.1), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 }));
-    shaft.position.set(5, 0.02, 5);
+    shaft.position.set(C, 0.02, C);
     this.scene.add(shaft);
 
     const addTrack = (horizontal) => {
-      for (let i = 0; i < this.GRID; i++) {
-        const tie = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? 0.12 : 0.62, 0.04, horizontal ? 0.62 : 0.12), woodMat);
-        tie.position.set(horizontal ? i : 5, 0.04, horizontal ? 5 : i);
+      for (let i = 1; i < this.GRID - 1; i++) {
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? 0.12 : 0.6, 0.04, horizontal ? 0.6 : 0.12), woodMat);
+        tie.position.set(horizontal ? i : C, 0.04, horizontal ? C : i);
         this.scene.add(tie);
       }
       [-0.2, 0.2].forEach((off) => {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? this.GRID : 0.05, 0.05, horizontal ? 0.05 : this.GRID), railMat);
-        rail.position.set(horizontal ? (this.GRID - 1) / 2 : 5 + off, 0.07, horizontal ? 5 + off : (this.GRID - 1) / 2);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? this.GRID - 2 : 0.05, 0.05, horizontal ? 0.05 : this.GRID - 2), railMat);
+        rail.position.set(horizontal ? C : C + off, 0.07, horizontal ? C + off : C);
         this.scene.add(rail);
       });
     };
     addTrack(true);
     addTrack(false);
 
-    [[3.5, 3.5], [6.5, 3.5], [3.5, 6.5], [6.5, 6.5]].forEach(([px, pz]) => {
+    [[C - 1.5, C - 1.5], [C + 1.5, C - 1.5], [C - 1.5, C + 1.5], [C + 1.5, C + 1.5]].forEach(([px, pz]) => {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.85, 0.18), woodMat);
       post.position.set(px, 0.92, pz);
       this.scene.add(post);
-
       const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), lanternMat);
       lantern.position.set(px, 1.55, pz);
       this.scene.add(lantern);
     });
     const beamN = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.16, 0.16), woodMat);
-    beamN.position.set(5, 1.82, 3.5);
-    const beamS = beamN.clone(); beamS.position.z = 6.5;
+    beamN.position.set(C, 1.82, C - 1.5);
+    const beamS = beamN.clone(); beamS.position.z = C + 1.5;
     this.scene.add(beamN, beamS);
 
-    const shaftLight = new THREE.PointLight(0xfde68a, 3.5, 11, 1.2);
-    shaftLight.position.set(5, 2.2, 5);
+    const shaftLight = new THREE.PointLight(0xfde68a, 3.6, 12, 1.2);
+    shaftLight.position.set(C, 2.2, C);
     this.scene.add(shaftLight);
 
     const cart = new THREE.Group();
-    cart.position.set(4.05, 0.08, 4.05);
+    cart.position.set(C - 0.95, 0.08, C - 0.95);
     cart.rotation.y = 0.7;
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.34, 0.4), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.35 }));
     body.position.y = 0.24;
@@ -154,8 +157,8 @@ export class Mine3DRenderer {
 
     for (let i = -1; i <= this.GRID; i++) {
       [[-1, i], [this.GRID, i], [i, -1], [i, this.GRID]].forEach(([wx, wz]) => {
-        const w = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.65 + ((wx + wz) % 3) * 0.25, 1.05), wallMat);
-        w.position.set(wx, 0.8, wz);
+        const w = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.0 + ((wx + wz) % 3) * 0.25, 1.05), wallMat);
+        w.position.set(wx, 0.95, wz);
         this.scene.add(w);
       });
     }
@@ -234,9 +237,11 @@ export class Mine3DRenderer {
     return g;
   }
 
-  syncMap(map, mine) {
+  syncMap(map, elev, mine) {
     for (const m of this.tileMeshes.values()) this.scene.remove(m);
     this.tileMeshes.clear();
+    while (this.ledgeGroup.children.length) this.ledgeGroup.remove(this.ledgeGroup.children[0]);
+    this._elev = elev;
 
     const bgCol = new THREE.Color(mine.rock).lerp(new THREE.Color(0x1e293b), 0.45);
     this.scene.background = bgCol;
@@ -244,31 +249,87 @@ export class Mine3DRenderer {
 
     const rockTex = makeRockTexture(mine.rock, mine.vein);
     const rockMat = new THREE.MeshStandardMaterial({ map: rockTex, roughness: 0.78, metalness: 0.12 });
+    const bedrockMat = new THREE.MeshStandardMaterial({ color: 0x262f40, roughness: 0.94, metalness: 0.08 });
+    const ledgeMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85, metalness: 0.1 });
     const motherMat = new THREE.MeshStandardMaterial({ map: rockTex, color: 0xfef3c7, roughness: 0.45, metalness: 0.45, emissive: 0xb45309, emissiveIntensity: 0.25 });
     const veinMat = new THREE.MeshStandardMaterial({ color: mine.vein, emissive: mine.vein, emissiveIntensity: 0.95, roughness: 0.15, metalness: 0.4 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.8 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.95, roughness: 0.15, metalness: 0.85 });
     const shrineBaseMat = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.4, metalness: 0.35 });
     const shrineGemMat = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xd946ef, emissiveIntensity: 1.2, roughness: 0.1 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.85 });
+
+    this._mats = { rockMat, bedrockMat, ledgeMat, motherMat, veinMat, goldMat, shrineBaseMat, shrineGemMat, woodMat, ironMat };
 
     for (let y = 0; y < this.GRID; y++) {
       for (let x = 0; x < this.GRID; x++) {
+        if (elev[y][x] > 0) {
+          const pl = new THREE.Mesh(this.ledgeGeo, ledgeMat);
+          pl.position.set(x, ELEV_H / 2, y);
+          this.ledgeGroup.add(pl);
+        }
         const t = map[y][x];
         if (t === 0) continue;
-        this.addTileMesh(x, y, t, { rockMat, motherMat, veinMat, goldMat, shrineBaseMat, shrineGemMat });
+        this.addTileMesh(x, y, t, elev[y][x]);
       }
     }
-    this._mats = { rockMat, motherMat, veinMat, goldMat, shrineBaseMat, shrineGemMat };
   }
 
-  addTileMesh(x, y, t, mats = this._mats) {
+  addTileMesh(x, y, t, el = (this._elev ? this._elev[y][x] : 0)) {
+    const mats = this._mats;
     const key = `${x},${y}`;
     if (this.tileMeshes.has(key)) { this.scene.remove(this.tileMeshes.get(key)); this.tileMeshes.delete(key); }
     if (t === 0 || !mats) return;
 
     const g = new THREE.Group();
-    g.position.set(x, 0, y);
+    const baseY = el * ELEV_H;
+    g.position.set(x, baseY, y);
 
-    if (t === 4) {
+    if (t === 5) {
+      const wall = new THREE.Mesh(this.bedrockGeo, mats.bedrockMat);
+      wall.position.y = 0.92;
+      g.add(wall);
+    } else if (t === 6) {
+      const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 1.18), mats.woodMat);
+      ramp.position.set(0, ELEV_H * 0.48, 0);
+      ramp.rotation.x = -0.6;
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 1.18), mats.ironMat);
+      railL.position.set(-0.4, ELEV_H * 0.54, 0); railL.rotation.x = -0.6;
+      const railR = railL.clone(); railR.position.x = 0.4;
+      g.add(ramp, railL, railR);
+    } else if (t === 7) {
+      const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.08, ELEV_H + 0.35, 0.08), mats.woodMat);
+      sideL.position.set(-0.24, (ELEV_H + 0.25) / 2, 0); sideL.rotation.x = -0.25;
+      const sideR = sideL.clone(); sideR.position.x = 0.24;
+      g.add(sideL, sideR);
+      for (let r = 0; r < 4; r++) {
+        const rung = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.06, 0.06), mats.woodMat);
+        rung.position.set(0, 0.16 + r * 0.22, 0.06 - r * 0.04);
+        g.add(rung);
+      }
+    } else if (t === 8) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.45, 0.28), mats.ironMat);
+      frame.position.y = 0.72;
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.25, 0.34), mats.woodMat);
+      door.position.y = 0.65;
+      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.42), mats.goldMat);
+      lock.position.y = 0.68;
+      g.add(frame, door, lock);
+    } else if (t === 9) {
+      const kg = new THREE.Group();
+      kg.position.y = 0.55;
+      kg.name = 'spinGem';
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 16), mats.goldMat);
+      ring.position.x = -0.16;
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.06), mats.goldMat);
+      shaft.position.x = 0.1;
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.06), mats.goldMat);
+      tooth.position.set(0.22, -0.07, 0);
+      kg.add(ring, shaft, tooth);
+      const glow = new THREE.PointLight(0xfde047, 2.4, 4.5);
+      glow.position.y = 0.7;
+      g.add(kg, glow);
+    } else if (t === 4) {
       const ped = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.55, 0.84), mats.shrineBaseMat);
       ped.position.y = 0.275;
       const orb = new THREE.Mesh(this.bigCrystalGeo, mats.shrineGemMat);
@@ -279,17 +340,16 @@ export class Mine3DRenderer {
       g.add(ped, orb, glow);
     } else {
       const box = new THREE.Mesh(this.rockGeo, t === 3 ? mats.motherMat : mats.rockMat);
-      box.position.y = 0.43;
+      box.position.y = 0.41;
       g.add(box);
-
       const cap = new THREE.Mesh(this.capGeo, t === 3 ? mats.motherMat : mats.rockMat);
       cap.scale.set(1.05, 0.42, 1.05);
-      cap.position.y = 0.86;
+      cap.position.y = 0.84;
       cap.rotation.y = (x * 1.7 + y * 2.3) % 6;
       g.add(cap);
 
       if (t === 2) {
-        [[0.26, 0.96, 0.18], [-0.22, 0.94, -0.2], [0.05, 1.02, -0.14], [-0.34, 0.56, 0.36]].forEach(([cx, cy, cz], i) => {
+        [[0.26, 0.94, 0.18], [-0.22, 0.92, -0.2], [0.05, 1.0, -0.14], [-0.34, 0.54, 0.36]].forEach(([cx, cy, cz], i) => {
           const c = new THREE.Mesh(this.crystalGeo, mats.veinMat);
           c.position.set(cx, cy, cz);
           c.rotation.set(i, i * 0.7, 0.3);
@@ -297,10 +357,10 @@ export class Mine3DRenderer {
         });
       } else if (t === 3) {
         const center = new THREE.Mesh(this.bigCrystalGeo, mats.goldMat);
-        center.position.set(0, 1.15, 0);
+        center.position.set(0, 1.12, 0);
         center.name = 'spinGem';
         g.add(center);
-        [[0.3, 0.94, 0.22], [-0.28, 0.94, -0.22], [-0.25, 0.94, 0.25], [0.26, 0.94, -0.25]].forEach(([cx, cy, cz]) => {
+        [[0.3, 0.92, 0.22], [-0.28, 0.92, -0.22], [-0.25, 0.92, 0.25], [0.26, 0.92, -0.25]].forEach(([cx, cy, cz]) => {
           const c = new THREE.Mesh(this.crystalGeo, mats.veinMat);
           c.position.set(cx, cy, cz);
           g.add(c);
@@ -318,11 +378,11 @@ export class Mine3DRenderer {
     if (m) { this.scene.remove(m); this.tileMeshes.delete(key); }
   }
 
-  spawnParticles(x, y, colorHex, count = 12) {
+  spawnParticles(x, y, colorHex, count = 12, el = 0) {
     const mat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.75 });
     for (let i = 0; i < count; i++) {
       const mesh = new THREE.Mesh(this.partGeo, mat);
-      mesh.position.set(x + (Math.random() - 0.5) * 0.4, 0.55, y + (Math.random() - 0.5) * 0.4);
+      mesh.position.set(x + (Math.random() - 0.5) * 0.4, el * ELEV_H + 0.55, y + (Math.random() - 0.5) * 0.4);
       this.scene.add(mesh);
       this.particles.push({
         mesh,
@@ -431,7 +491,7 @@ export class Mine3DRenderer {
     };
   }
 
-  render({ visX, visY, facing, stepPhase, digPct, digging, boss, enemies, mine, miner, upgrades, hasDrone, stunned, visRadius, shakeAmt, floats, now }) {
+  render({ visX, visY, visElev = 0, facing, stepPhase, digPct, digging, boss, enemies, mine, miner, upgrades, hasDrone, stunned, visRadius, shakeAmt, floats, now }) {
     const styleKey = `${miner.name}-${upgrades.pick}`;
     if (styleKey !== this.lastMinerStyle) {
       this.lastMinerStyle = styleKey;
@@ -448,8 +508,9 @@ export class Mine3DRenderer {
       this.pickHead.material.color.set(pCol);
     }
 
+    const py = visElev * ELEV_H;
     const dirAngles = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };
-    this.minerGroup.position.set(visX, 0, visY);
+    this.minerGroup.position.set(visX, py, visY);
     this.minerGroup.rotation.y = dirAngles[facing] || 0;
     this.mBootL.position.z = Math.sin(stepPhase) * 0.08;
     this.mBootR.position.z = -Math.sin(stepPhase) * 0.08;
@@ -457,17 +518,17 @@ export class Mine3DRenderer {
 
     this.droneGroup.visible = !!hasDrone;
     if (hasDrone) {
-      this.droneGroup.position.set(visX + Math.cos(now * 0.004) * 0.65, 1.05 + Math.sin(now * 0.007) * 0.14, visY + Math.sin(now * 0.004) * 0.65);
+      this.droneGroup.position.set(visX + Math.cos(now * 0.004) * 0.65, py + 1.05 + Math.sin(now * 0.007) * 0.14, visY + Math.sin(now * 0.004) * 0.65);
       this.droneGroup.rotation.y = now * 0.004;
     }
 
-    this.headlamp.position.set(visX, 1.5, visY);
-    this.headlamp.distance = Math.max(9, visRadius * 2.8);
-    this.scene.fog.density = Math.max(0.018, 0.085 - visRadius * 0.008);
+    this.headlamp.position.set(visX, py + 1.5, visY);
+    this.headlamp.distance = Math.max(9.5, visRadius * 2.8);
+    this.scene.fog.density = Math.max(0.016, 0.075 - visRadius * 0.007);
 
     for (const [key, group] of this.tileMeshes.entries()) {
       const spin = group.getObjectByName('spinGem');
-      if (spin) { spin.rotation.y = now * 0.003; spin.position.y = 1.12 + Math.sin(now * 0.006) * 0.07; }
+      if (spin) { spin.rotation.y = now * 0.0035; spin.position.y = (spin.children.length ? 0.62 : 1.12) + Math.sin(now * 0.006) * 0.07; }
       if (digging && key === `${digging.x},${digging.y}`) {
         group.position.x = digging.x + (Math.random() - 0.5) * 0.07;
         group.position.z = digging.y + (Math.random() - 0.5) * 0.07;
@@ -481,8 +542,9 @@ export class Mine3DRenderer {
     for (const e of enemies) {
       let mesh = this.enemyMeshes.get(e.id);
       if (!mesh) { mesh = this._buildEnemyMesh(e); this.enemyMeshes.set(e.id, mesh); }
-      mesh.position.set(e.x, Math.abs(Math.sin(now * 0.008 + e.id)) * 0.08, e.y);
-      mesh.lookAt(visX, 0.3, visY);
+      const ey = (this._elev?.[e.y]?.[e.x] || 0) * ELEV_H;
+      mesh.position.set(e.x, ey + Math.abs(Math.sin(now * 0.008 + e.id)) * 0.08, e.y);
+      mesh.lookAt(visX, ey + 0.3, visY);
       mesh.scale.setScalar(e.hitFlash > 0 ? 1.15 : 1);
       const sw = mesh.getObjectByName('swingArm');
       if (sw) sw.rotation.x = Math.sin(now * 0.012 + e.id) * 0.55;
@@ -518,15 +580,16 @@ export class Mine3DRenderer {
 
     const sx = shakeAmt ? (Math.random() - 0.5) * shakeAmt * 0.03 : 0;
     const sz = shakeAmt ? (Math.random() - 0.5) * shakeAmt * 0.03 : 0;
-    this.camera.position.set(visX + sx, 6.2, visY + 4.8 + sz);
-    this.camera.lookAt(visX, 0.4, visY);
+    this.camera.position.set(visX + sx, py + 6.4, visY + 5.0 + sz);
+    this.camera.lookAt(visX, py + 0.4, visY);
     this.renderer.render(this.scene, this.camera);
 
     const o = this.oCtx;
     o.clearRect(0, 0, this.overlay.width, this.overlay.height);
 
     if (digging) {
-      const pt = this._project(digging.x, 1.2, digging.y);
+      const de = (this._elev?.[digging.y]?.[digging.x] || 0) * ELEV_H;
+      const pt = this._project(digging.x, de + 1.2, digging.y);
       o.fillStyle = 'rgba(0,0,0,0.8)'; o.fillRect(pt.x - 24, pt.y - 6, 48, 8);
       o.fillStyle = '#00ff88'; o.fillRect(pt.x - 23, pt.y - 5, 46 * digPct, 6);
     }
@@ -539,13 +602,14 @@ export class Mine3DRenderer {
     }
 
     for (const e of enemies) {
-      const pt = this._project(e.x, 1.05, e.y);
+      const ee = (this._elev?.[e.y]?.[e.x] || 0) * ELEV_H;
+      const pt = this._project(e.x, ee + 1.15, e.y);
       o.fillStyle = 'rgba(0,0,0,0.8)'; o.fillRect(pt.x - 18, pt.y - 5, 36, 6);
       o.fillStyle = '#ef4444'; o.fillRect(pt.x - 17, pt.y - 4, 34 * Math.max(0, e.hp / e.maxHp), 4);
     }
 
     if (stunned) {
-      const pt = this._project(visX, 1.25, visY);
+      const pt = this._project(visX, py + 1.25, visY);
       o.fillStyle = '#fde047'; o.font = 'bold 14px system-ui'; o.textAlign = 'center';
       o.fillText('★ STUNNED ★', pt.x, pt.y);
     }
