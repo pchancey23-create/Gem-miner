@@ -1,7 +1,7 @@
 import {
-  GEMS, MINES, SHOP_ITEMS, BOUNTIES, state, upgradeCost, nextUnlockIndex, getStats,
-  rollGemDrop, clearCurrentMine, markPuzzleSolved, sellGem, sellAllGems, buyUpgrade,
-  buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
+  GEMS, MINES, MINERS, SHOP_ITEMS, BOUNTIES, state, upgradeCost, nextUnlockIndex, getStats,
+  activeMiner, buyOrSelectMiner, rollGemDrop, clearCurrentMine, markPuzzleSolved, sellGem, sellAllGems,
+  buyUpgrade, buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
   canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState
 } from './economy.js?v=11';
 import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars, drawEnemy, drawDrone } from './render.js?v=12';
@@ -23,8 +23,7 @@ muteBtn.addEventListener('click', () => { muteBtn.textContent = toggleMute() ? '
 
 const GRID = 11, TILE = 62, CENTER = 5;
 let map = [], player = { x: CENTER, y: CENTER };
-let visX = CENTER, visY = CENTER;
-let shakeAmt = 0;
+let visX = CENTER, visY = CENTER, shakeAmt = 0;
 let hp = getStats().maxHp;
 let facing = 'down', stepPhase = 0;
 let heldDir = null, lastMove = 0, stunUntil = 0;
@@ -241,6 +240,13 @@ function addCard(title, sub, btnText, disabled, onClick) {
   panel.appendChild(card);
 }
 
+function addSectionLabel(text) {
+  const d = document.createElement('div');
+  d.style.cssText = 'font-size:12px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:0.6px;margin-top:6px;';
+  d.textContent = text;
+  panel.appendChild(d);
+}
+
 function renderPanel() {
   panel.innerHTML = '';
   updateHud();
@@ -265,6 +271,7 @@ function renderPanel() {
         claimDaily(); sfx.jackpot(); renderPanel();
       });
     }
+    addSectionLabel('Equipment Upgrades');
     [
       ['pick', 'Pickaxe', 'Faster mining, stronger combat & +10 Max HP'],
       ['boots', 'Boots', 'Faster movement, dodging & +10 Max HP'],
@@ -276,6 +283,24 @@ function renderPanel() {
         renderPanel();
       });
     });
+
+    addSectionLabel('Miner Tiers (Starts at 850g)');
+    MINERS.forEach((m, idx) => {
+      const owned = state.unlockedMiners.includes(idx);
+      const equipped = state.currentMiner === idx;
+      const statsText = `${m.spd}× Spd · ${m.gems}× Gems · +${m.hp} HP${m.vis ? ` · +${m.vis} Light` : ''}`;
+      const label = equipped ? 'Equipped' : owned ? 'Equip' : `${m.cost.toLocaleString()}g`;
+      addCard(m.name, statsText, label, equipped || (!owned && state.gold < m.cost), () => {
+        const res = buyOrSelectMiner(idx);
+        if (res === 'bought' || res === 'selected') {
+          hp = getStats().maxHp;
+          if (res === 'bought') sfx.jackpot(); else sfx.coin();
+        }
+        renderPanel();
+      });
+    });
+
+    addSectionLabel('Bounties');
     BOUNTIES.forEach((b) => {
       const done = state.claimedBounties.includes(b.id);
       const prog = Math.min(b.target, state.stats[b.stat]);
@@ -491,8 +516,9 @@ function loop(now) {
   if (boss) drawBoss(ctx, boss, mine, TILE, now);
   for (const e of enemies) drawEnemy(ctx, e, TILE, now);
 
+  const curMiner = activeMiner();
   const skinUpgrades = state.perks.starter ? { ...state.upgrades, helmet: Math.max(3, state.upgrades.helmet), boots: Math.max(3, state.upgrades.boots) } : state.upgrades;
-  drawMiner(ctx, visX * TILE, visY * TILE, facing, stepPhase, digPct, skinUpgrades, TILE);
+  drawMiner(ctx, visX * TILE, visY * TILE, facing, stepPhase, digPct, skinUpgrades, TILE, curMiner);
   if (state.perks.drone) drawDrone(ctx, visX * TILE, visY * TILE, TILE, now);
   if (stunned) drawStunStars(ctx, visX * TILE, visY * TILE, TILE, now);
 
