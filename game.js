@@ -5,6 +5,7 @@ import {
 } from './economy.js?v=11';
 import { drawTile, drawCracks, drawMiner, drawLighting, drawBoss, drawStunStars, drawEnemy } from './render.js?v=11';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
+import { renderCasino } from './casino.js?v=1';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -40,7 +41,6 @@ function generateFloor() {
   hp = getStats().maxHp;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) map[CENTER + dy][CENTER + dx] = 0;
 
-  // Hide the Ancient Puzzle Shrine (tile 4) inside the outer rocks if not yet solved
   const cur = state.currentMine;
   if (cur < MINES.length - 1 && !state.solvedPuzzles.includes(cur)) {
     const spots = [];
@@ -258,6 +258,8 @@ function renderPanel() {
         renderPanel();
       });
     });
+  } else if (activeTab === 'casino') {
+    renderCasino(panel, updateHud);
   } else if (activeTab === 'shop') {
     SHOP_ITEMS.forEach((item) => {
       addCard(item.name, item.desc, item.price, false, async () => { await buyShopItem(item); renderPanel(); });
