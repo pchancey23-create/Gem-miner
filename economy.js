@@ -8,20 +8,20 @@ export const GEMS = {
   perfect:  { name: 'Perfect',  rate: 50,   color: '#fde047' }
 };
 
-// 12 Ascending Mine Tiers with bright, vivid jewel-tone rock & vein colors
+// 12 Ascending Mine Tiers — deeper mines require more floors to reach the Boss!
 export const MINES = [
-  { name: 'Coal Mine',     cost: 0,     mineMs: 450,  bossHp: 120,  rock: '#4b5563', vein: '#cbd5e1', yield: [40,   80],   weights: [75, 20, 4,  1,  0] },
-  { name: 'Copper Mine',   cost: 500,   mineMs: 700,  bossHp: 200,  rock: '#6b4632', vein: '#ff7b29', yield: [80,   150],  weights: [45, 35, 15, 4,  1] },
-  { name: 'Iron Mine',     cost: 500,   mineMs: 1000, bossHp: 300,  rock: '#525b6e', vein: '#e2e8f0', yield: [130,  230],  weights: [25, 35, 28, 10, 2] },
-  { name: 'Emerald Mine',  cost: 500,   mineMs: 1350, bossHp: 420,  rock: '#245946', vein: '#00ff9d', yield: [200,  340],  weights: [10, 25, 38, 22, 5] },
-  { name: 'Ruby Mine',     cost: 500,   mineMs: 1750, bossHp: 560,  rock: '#63293a', vein: '#ff2e63', yield: [280,  460],  weights: [5,  15, 30, 35, 15] },
-  { name: 'Diamond Mine',  cost: 500,   mineMs: 2150, bossHp: 720,  rock: '#254c70', vein: '#00e5ff', yield: [380,  620],  weights: [0,  5,  20, 40, 35] },
-  { name: 'Uranium Mine',  cost: 500,   mineMs: 2550, bossHp: 950,  rock: '#2f4d22', vein: '#a3ff00', yield: [520,  820],  weights: [0,  0,  10, 35, 55] },
-  { name: 'Titanium Mine', cost: 1200,  mineMs: 3000, bossHp: 1250, rock: '#475569', vein: '#f8fafc', yield: [700,  1100], weights: [0,  0,  5,  30, 65] },
-  { name: 'Platinum Mine', cost: 2000,  mineMs: 3500, bossHp: 1650, rock: '#52525b', vein: '#fef08a', yield: [950,  1450], weights: [0,  0,  2,  23, 75] },
-  { name: 'Obsidian Mine', cost: 3500,  mineMs: 4100, bossHp: 2200, rock: '#3b1f5e', vein: '#d946ef', yield: [1300, 1950], weights: [0,  0,  0,  18, 82] },
-  { name: 'Mythril Mine',  cost: 6000,  mineMs: 4750, bossHp: 2900, rock: '#164e63', vein: '#00ffd5', yield: [1800, 2700], weights: [0,  0,  0,  10, 90] },
-  { name: 'Quantum Core',  cost: 10000, mineMs: 5500, bossHp: 3800, rock: '#4a156e', vein: '#ff2cf5', yield: [2500, 3800], weights: [0,  0,  0,  4,  96] }
+  { name: 'Coal Mine',     floors: 2,  cost: 0,     mineMs: 450,  bossHp: 120,  rock: '#4b5563', vein: '#cbd5e1', yield: [40,   80],   weights: [75, 20, 4,  1,  0] },
+  { name: 'Copper Mine',   floors: 3,  cost: 500,   mineMs: 700,  bossHp: 200,  rock: '#6b4632', vein: '#ff7b29', yield: [80,   150],  weights: [45, 35, 15, 4,  1] },
+  { name: 'Iron Mine',     floors: 4,  cost: 500,   mineMs: 1000, bossHp: 300,  rock: '#525b6e', vein: '#e2e8f0', yield: [130,  230],  weights: [25, 35, 28, 10, 2] },
+  { name: 'Emerald Mine',  floors: 5,  cost: 500,   mineMs: 1350, bossHp: 420,  rock: '#245946', vein: '#00ff9d', yield: [200,  340],  weights: [10, 25, 38, 22, 5] },
+  { name: 'Ruby Mine',     floors: 6,  cost: 500,   mineMs: 1750, bossHp: 560,  rock: '#63293a', vein: '#ff2e63', yield: [280,  460],  weights: [5,  15, 30, 35, 15] },
+  { name: 'Diamond Mine',  floors: 7,  cost: 500,   mineMs: 2150, bossHp: 720,  rock: '#254c70', vein: '#00e5ff', yield: [380,  620],  weights: [0,  5,  20, 40, 35] },
+  { name: 'Uranium Mine',  floors: 8,  cost: 500,   mineMs: 2550, bossHp: 950,  rock: '#2f4d22', vein: '#a3ff00', yield: [520,  820],  weights: [0,  0,  10, 35, 55] },
+  { name: 'Titanium Mine', floors: 9,  cost: 1200,  mineMs: 3000, bossHp: 1250, rock: '#475569', vein: '#f8fafc', yield: [700,  1100], weights: [0,  0,  5,  30, 65] },
+  { name: 'Platinum Mine', floors: 10, cost: 2000,  mineMs: 3500, bossHp: 1650, rock: '#52525b', vein: '#fef08a', yield: [950,  1450], weights: [0,  0,  2,  23, 75] },
+  { name: 'Obsidian Mine', floors: 11, cost: 3500,  mineMs: 4100, bossHp: 2200, rock: '#3b1f5e', vein: '#d946ef', yield: [1300, 1950], weights: [0,  0,  0,  18, 82] },
+  { name: 'Mythril Mine',  floors: 12, cost: 6000,  mineMs: 4750, bossHp: 2900, rock: '#164e63', vein: '#00ffd5', yield: [1800, 2700], weights: [0,  0,  0,  10, 90] },
+  { name: 'Quantum Core',  floors: 15, cost: 10000, mineMs: 5500, bossHp: 3800, rock: '#4a156e', vein: '#ff2cf5', yield: [2500, 3800], weights: [0,  0,  0,  4,  96] }
 ];
 
 // 6 Ascending Miner Tiers (starts at 850 Gold)
@@ -82,6 +82,8 @@ const DEFAULT_STATE = {
   unlockedMines: [0],
   clearedMines: [],
   solvedPuzzles: [],
+  completedUpkeep: [0],
+  mineFloors: {},
   currentMine: 0,
   unlockedMiners: [0],
   currentMiner: 0,
@@ -109,6 +111,8 @@ function loadState() {
       perks: { ...DEFAULT_STATE.perks, ...(raw.perks || {}) },
       stats: { ...DEFAULT_STATE.stats, ...(raw.stats || {}) },
       colony: raw.colony && typeof raw.colony === 'object' ? raw.colony : {},
+      mineFloors: raw.mineFloors && typeof raw.mineFloors === 'object' ? raw.mineFloors : {},
+      completedUpkeep: Array.isArray(raw.completedUpkeep) ? raw.completedUpkeep : [0],
       lastColonyCollect: typeof raw.lastColonyCollect === 'number' ? raw.lastColonyCollect : Date.now(),
       clearedMines: Array.isArray(raw.clearedMines) ? raw.clearedMines : [],
       solvedPuzzles: Array.isArray(raw.solvedPuzzles) ? raw.solvedPuzzles : [],
@@ -127,7 +131,39 @@ export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1;
 export function prestigeMult() { return 1 + state.prestige * 0.25; }
 export function activeMiner() { return MINERS[state.currentMiner] || MINERS[0]; }
 
-// Doubled upgrade progression: Lv1 = base, Lv2 = 2x, Lv3 = 4x, Lv4 = 8x, Lv5 = 16x
+export function currentFloor(mineIdx = state.currentMine) {
+  return Math.max(1, Math.min(MINES[mineIdx].floors, state.mineFloors[mineIdx] || 1));
+}
+
+export function advanceFloor(mineIdx = state.currentMine) {
+  const cur = currentFloor(mineIdx);
+  const maxF = MINES[mineIdx].floors;
+  if (cur >= maxF) return { reachedBoss: true, floor: cur, maxFloors: maxF, bonusGold: 0 };
+  state.mineFloors[mineIdx] = cur + 1;
+  const bonusGold = Math.round((15 + mineIdx * 12 + cur * 5) * prestigeMult());
+  state.gold += bonusGold;
+  saveState();
+  return { reachedBoss: false, floor: cur + 1, maxFloors: maxF, bonusGold };
+}
+
+export function needsUpkeep(mineIdx) {
+  return mineIdx > 0 && state.unlockedMines.includes(mineIdx) && !state.completedUpkeep.includes(mineIdx);
+}
+
+export function completeUpkeep(mineIdx) {
+  if (!state.completedUpkeep.includes(mineIdx)) {
+    state.completedUpkeep.push(mineIdx);
+    const reward = Math.round((75 + mineIdx * 45) * prestigeMult());
+    state.gold += reward;
+    state.currentMine = mineIdx;
+    saveState();
+    return reward;
+  }
+  state.currentMine = mineIdx;
+  saveState();
+  return 0;
+}
+
 export function colonyBuildingCost(b) {
   const lvl = state.colony[b.id] || 0;
   return Math.round(b.cost * Math.pow(2, lvl));
@@ -236,6 +272,8 @@ export function doPrestige() {
   state.unlockedMines = [0];
   state.clearedMines = [];
   state.solvedPuzzles = [];
+  state.completedUpkeep = [0];
+  state.mineFloors = {};
   state.currentMine = 0;
   saveState();
   return true;
@@ -252,7 +290,6 @@ export function getStats() {
   return {
     mineTimeMs: Math.max(65, Math.round(MINES[state.currentMine].mineMs / pickPower)),
     bossDps: 28 * pickPower,
-    // Initial miner movement slowed by half (480ms base instead of 240ms)
     moveDelayMs: Math.max(85, Math.round(480 / ((1 + state.upgrades.boots * 0.25) * spdMult * Math.sqrt(miner.spd)))),
     visRadius: 2.8 + state.upgrades.helmet * 1.1 + visBonus,
     maxHp: 50 + (state.upgrades.pick + state.upgrades.boots + state.upgrades.helmet) * 10 + miner.hp + col.hp
@@ -286,16 +323,18 @@ export function clearCurrentMine() {
   const idx = state.currentMine;
   if (!state.clearedMines.includes(idx)) state.clearedMines.push(idx);
   state.stats.bossesBeaten++;
+  state.mineFloors[idx] = 1;
   const next = idx + 1;
-  let unlockedName = null;
+  let unlockedName = null, unlockedIdx = null;
   if (next < MINES.length && state.solvedPuzzles.includes(idx) && !state.unlockedMines.includes(next)) {
     state.unlockedMines.push(next);
     unlockedName = MINES[next].name;
+    unlockedIdx = next;
   }
-  const bonusGold = Math.round((25 + idx * 35) * prestigeMult());
+  const bonusGold = Math.round((35 + idx * 40) * prestigeMult());
   state.gold += bonusGold;
   saveState();
-  return { bonusGold, unlockedName, needsPuzzle: next < MINES.length && !state.solvedPuzzles.includes(idx) };
+  return { bonusGold, unlockedName, unlockedIdx, needsPuzzle: next < MINES.length && !state.solvedPuzzles.includes(idx) };
 }
 
 export function markPuzzleSolved(idx) {
@@ -304,13 +343,14 @@ export function markPuzzleSolved(idx) {
     state.gold += 30 + idx * 10;
   }
   const next = idx + 1;
-  let unlockedName = null;
+  let unlockedName = null, unlockedIdx = null;
   if (next < MINES.length && state.clearedMines.includes(idx) && !state.unlockedMines.includes(next)) {
     state.unlockedMines.push(next);
     unlockedName = MINES[next].name;
+    unlockedIdx = next;
   }
   saveState();
-  return { unlockedName };
+  return { unlockedName, unlockedIdx };
 }
 
 export function sellGem(q) {
@@ -340,6 +380,7 @@ export function buyUpgrade(key) {
 
 export function buyOrSelectMine(idx) {
   if (state.unlockedMines.includes(idx)) {
+    if (needsUpkeep(idx)) return 'needs_upkeep';
     state.currentMine = idx;
     saveState();
     return 'selected';
@@ -348,9 +389,8 @@ export function buyOrSelectMine(idx) {
   if (state.gold < MINES[idx].cost) return 'need_gold';
   state.gold -= MINES[idx].cost;
   state.unlockedMines.push(idx);
-  state.currentMine = idx;
   saveState();
-  return 'bought';
+  return 'bought_needs_upkeep';
 }
 
 export async function buyShopItem(item) {
