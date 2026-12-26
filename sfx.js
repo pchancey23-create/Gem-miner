@@ -1,4 +1,7 @@
 let audioCtx = null;
+let musicMaster = null;
+let musicStarted = false;
+let musicTimer = null;
 export let muted = localStorage.getItem('gem_miner_muted') === '1';
 
 function ctx() {
@@ -7,9 +10,89 @@ function ctx() {
   return audioCtx;
 }
 
+// Pensive D-minor / Dorian ambient mine soundtrack
+const SCALE = [146.83, 174.61, 220.0, 261.63, 293.66, 329.63, 349.23, 440.0];
+const PROG = [
+  [0, 2, 4, 6], // Dm7
+  [3, 5, 7, 4], // C6/9
+  [1, 3, 4, 6], // Fmaj7
+  [2, 4, 5, 7]  // Am7
+];
+let chordIdx = 0, noteStep = 0;
+
+function startMineMusic() {
+  if (musicStarted) return;
+  try {
+    const c = ctx();
+    musicStarted = true;
+
+    musicMaster = c.createGain();
+    musicMaster.gain.value = muted ? 0 : 0.75;
+    musicMaster.connect(c.destination);
+
+    // Warm subterranean low-pass filter
+    const filter = c.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 340;
+    filter.connect(musicMaster);
+
+    // Soft cavernous drone pad (D2 + A2)
+    [73.42, 110.0].forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = freq;
+      g.gain.value = i === 0 ? 0.055 : 0.022;
+      osc.connect(g);
+      g.connect(filter);
+      osc.start();
+    });
+
+    // Slow, pensive cavern notes
+    const playNote = () => {
+      if (muted || document.hidden) return;
+      const now = c.currentTime;
+      const chord = PROG[chordIdx];
+      const freq = SCALE[chord[noteStep % chord.length]];
+      noteStep++;
+      if (noteStep % 4 === 0) chordIdx = (chordIdx + 1) % PROG.length;
+
+      const osc = c.createOscillator();
+      const noteFilter = c.createBiquadFilter();
+      const g = c.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      noteFilter.type = 'lowpass';
+      noteFilter.frequency.value = 950;
+
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.065, now + 0.09);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 2.4);
+
+      osc.connect(noteFilter);
+      noteFilter.connect(g);
+      g.connect(musicMaster);
+      osc.start(now);
+      osc.stop(now + 2.5);
+    };
+
+    playNote();
+    musicTimer = setInterval(playNote, 1850);
+  } catch {}
+}
+
+// Start music on first tap (required by Android Chrome)
+['touchstart', 'pointerdown', 'click'].forEach((ev) => {
+  window.addEventListener(ev, startMineMusic, { once: true, passive: true });
+});
+
 export function toggleMute() {
   muted = !muted;
   localStorage.setItem('gem_miner_muted', muted ? '1' : '0');
+  if (musicMaster && audioCtx) {
+    musicMaster.gain.setTargetAtTime(muted ? 0 : 0.75, audioCtx.currentTime, 0.08);
+  }
   return muted;
 }
 
