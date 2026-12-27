@@ -3,149 +3,129 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d14" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0b0e17" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Gem Miner 3D Colony</title>
   <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-      }
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
     }
+  }
   </script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      background: #07090e; color: #f8fafc;
-      font-family: system-ui, -apple-system, sans-serif;
-      overflow: hidden;
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #0b0e17; color: #f8fafc;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-    #app {
-      position: fixed; inset: 0;
-      display: flex; flex-direction: column;
-      background: #07090e;
-    }
+    #app { display: flex; flex-direction: column; width: 100%; height: 100dvh; }
     #hud {
-      flex-shrink: 0;
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: max(8px, env(safe-area-inset-top)) 10px 8px;
-      background: #111522; border-bottom: 1px solid #1e293b;
-      font-size: 13px; font-weight: 700;
+      padding: 8px 10px; background: #111827; border-bottom: 1px solid #1f2937;
+      font-size: 13px; font-weight: 800; z-index: 20;
     }
-    #mine-label { color: #38bdf8; white-space: nowrap; }
+    #mine-label { color: #38bdf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
     #hp-label { color: #f87171; white-space: nowrap; }
-    #gold-label { color: #fbbf24; white-space: nowrap; }
+    #gold-label { color: #fde047; white-space: nowrap; }
+    #dia-label { color: #38bdf8; white-space: nowrap; }
     #mute-btn {
-      background: #1e293b; color: #f8fafc; border: 1px solid #334155;
-      border-radius: 8px; padding: 4px 8px; font-size: 14px;
+      background: #1f2937; border: 1px solid #374151; color: #fff;
+      border-radius: 8px; padding: 3px 7px; font-size: 14px;
     }
     #boost-bar {
-      flex-shrink: 0;
-      background: #0f172a; color: #cbd5e1;
-      border-bottom: 1px solid #1e293b;
-      padding: 5px 10px; font-size: 12px; text-align: center;
+      background: #0f172a; color: #94a3b8; font-size: 11px; font-weight: 700;
+      padding: 4px 10px; border-bottom: 1px solid #1e293b;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    #stage {
-      position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden;
-      background: #07090e;
-    }
-    #game, #fx {
-      position: absolute; inset: 0; width: 100%; height: 100%; display: block;
-    }
+    #stage { position: relative; flex: 1; overflow: hidden; background: #050811; }
+    #game, #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     #fx { pointer-events: none; }
-    #new-floor {
-      position: absolute; top: 10px; right: 10px; z-index: 5;
-      background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
-      border: 1px solid #334155; border-radius: 10px;
-      padding: 7px 11px; font-size: 12px; font-weight: 700;
+    #controls {
+      position: absolute; left: 0; right: 0; bottom: 14px;
+      display: flex; align-items: flex-end; justify-content: space-between;
+      padding: 0 18px; pointer-events: none; z-index: 5;
     }
     #joy-base {
-      position: absolute; left: 22px; bottom: 22px; z-index: 5;
-      width: 112px; height: 112px; border-radius: 50%;
-      background: rgba(16, 185, 129, 0.14);
-      border: 2px solid rgba(52, 211, 153, 0.45);
+      width: 108px; height: 108px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.58); border: 2px solid rgba(56, 189, 248, 0.5);
       display: flex; align-items: center; justify-content: center;
-      touch-action: none;
+      pointer-events: auto; touch-action: none;
     }
     #joy-knob {
-      width: 48px; height: 48px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #6ee7b7, #059669);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-      pointer-events: none;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
+      border: 2px solid #e0f2fe; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+    #new-floor {
+      pointer-events: auto; padding: 10px 14px; border-radius: 12px;
+      border: 1px solid #38bdf8; background: rgba(15, 23, 42, 0.82);
+      color: #e0f2fe; font-weight: 800; font-size: 12px;
     }
     #panel {
-      position: absolute; inset: 0; z-index: 10;
-      display: none; flex-direction: column; gap: 10px;
-      padding: 10px; overflow-y: auto;
-      background: #0b0e17;
+      position: absolute; inset: 0; z-index: 10; display: none;
+      flex-direction: column; gap: 8px; padding: 10px;
+      background: #0b0e17; overflow-y: auto;
     }
     .card {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: #141927; border: 1px solid #263046;
-      border-radius: 12px; padding: 10px 11px;
+      background: #131b2e; border: 1px solid #24324d; border-radius: 12px;
+      padding: 10px 12px;
     }
-    .sub { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+    .sub { font-size: 11px; color: #94a3b8; margin-top: 2px; line-height: 1.35; }
     .act-btn {
-      flex-shrink: 0;
-      background: linear-gradient(180deg, #10b981, #059669);
-      color: #03150e; border: none; border-radius: 9px;
-      padding: 8px 11px; font-weight: 800; font-size: 12px;
+      background: linear-gradient(180deg, #fbbf24, #d97706); color: #1c1003;
+      border: none; border-radius: 9px; padding: 8px 12px;
+      font-weight: 900; font-size: 12px; white-space: nowrap;
     }
-    .act-btn:disabled { background: #1e293b; color: #64748b; }
+    .act-btn:disabled { opacity: 0.4; filter: grayscale(0.6); }
     #tabs {
-      flex-shrink: 0;
-      display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;
-      padding: 6px 4px max(8px, env(safe-area-inset-bottom));
-      background: #111522; border-top: 1px solid #1e293b;
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      background: #111827; border-top: 1px solid #1f2937;
+      padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); z-index: 20;
     }
     .tab {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      background: #1a2133; color: #94a3b8; border: 1px solid #263046;
-      border-radius: 8px; padding: 6px 1px; font-size: 9px; font-weight: 700;
+      background: none; border: none; color: #94a3b8;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10px; font-weight: 800; padding: 5px 2px; border-radius: 8px;
     }
-    .tab span { font-size: 14px; line-height: 1; }
-    .tab.active {
-      background: #10b981; color: #03150e; border-color: #34d399;
-    }
+    .tab span { font-size: 16px; line-height: 1; }
+    .tab.active { color: #fde047; background: rgba(251, 191, 36, 0.14); }
   </style>
 </head>
 <body>
   <div id="app">
     <header id="hud">
-      <span id="mine-label">🏝️ Colony Island</span>
+      <span id="mine-label">🌸 Anime Island</span>
       <span id="hp-label">HP 50/50</span>
       <span id="gold-label">0g</span>
+      <span id="dia-label">💎0</span>
       <button id="mute-btn" aria-label="Toggle sound">🔊</button>
     </header>
-    <div id="boost-bar">Loading 3D Colony...</div>
-
+    <div id="boost-bar">Loading colony...</div>
     <main id="stage">
       <canvas id="game"></canvas>
       <canvas id="fx"></canvas>
-      <button id="new-floor">New Floor</button>
-      <div id="joy-base"><div id="joy-knob"></div></div>
+      <div id="controls">
+        <div id="joy-base"><div id="joy-knob"></div></div>
+        <button id="new-floor">🔄 New Floor</button>
+      </div>
       <section id="panel"></section>
     </main>
-
     <nav id="tabs">
       <button class="tab active" data-tab="island"><span>🏝️</span>Island</button>
       <button class="tab" data-tab="mine"><span>⛏️</span>Mine</button>
       <button class="tab" data-tab="bag"><span>💎</span>Bag</button>
-      <button class="tab" data-tab="upgrades"><span>⚡</span>Gear</button>
+      <button class="tab" data-tab="lab"><span>🔬</span>Lab</button>
       <button class="tab" data-tab="mines"><span>🗺️</span>Mines</button>
       <button class="tab" data-tab="casino"><span>🎰</span>Casino</button>
       <button class="tab" data-tab="shop"><span>🛒</span>Shop</button>
     </nav>
   </div>
-
   <script type="module">
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-    import('./game.js?v=21');
+    import('./game.js?v=22');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
 </body>
 </html>
