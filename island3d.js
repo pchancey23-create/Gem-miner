@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   COLONY_BUILDINGS, state, colonyBuildingCost, getColonySummary,
-  pendingColonyGold, collectColonyGold, buyColonyBuilding, saveState
+  pendingColonyGold, collectColonyGold, buyColonyBuilding, diamondCost, saveState
 } from './economy.js?v=12';
 import { sfx } from './sfx.js?v=1';
 
@@ -226,6 +226,7 @@ function buildAnimeStructure(id, lvl, toonGrad, windowMats) {
     add(new THREE.CylinderGeometry(0.22, 0.28, 1.35, 12), toon(0xffffff), 0, 1.0, 0, 0, 0, 0, true);
     add(new THREE.ConeGeometry(0.22, 0.52, 12), toon(0xff2a3c), 0, 1.92, 0, 0, 0, 0, true);
   } else {
+    // Pagoda Citadel base
     add(new THREE.BoxGeometry(1.36, 0.82, 1.36), toon(0xffffff), 0, 0.56, 0, 0, 0, 0, true);
     add(new THREE.ConeGeometry(1.22, 0.45, 4), toon(0x00b4ff), 0, 1.2, 0, 0, Math.PI / 4, 0, true);
   }
@@ -249,13 +250,14 @@ function buildAnimeStructure(id, lvl, toonGrad, windowMats) {
       }
       g.add(hub2);
     } else {
+      // Cozy anime side wing annex with glowing window & pitched roof
       add(new THREE.BoxGeometry(0.58, 0.52, 0.62), toon(0xfef3c7), 0.82, 0.42, 0.15, 0, 0, 0, true);
       add(new THREE.ConeGeometry(0.5, 0.32, 4), toon(0xff2e63), 0.82, 0.84, 0.15, 0, Math.PI / 4, 0, true);
       add(new THREE.BoxGeometry(0.16, 0.18, 0.04), winMat, 0.82, 0.44, 0.47);
     }
   }
 
-  // --- LEVEL 3 ADDITION: Upper Pagoda Story + Glowing Stone Lanterns ---
+  // --- LEVEL 3 ADDITION: Upper Pagoda Story / Balcony + Glowing Stone Lanterns ---
   if (lvl >= 3) {
     add(new THREE.BoxGeometry(0.76, 0.54, 0.76), toon(0xfffbeb), 0, 1.24, 0, 0, 0, 0, true);
     add(new THREE.ConeGeometry(0.76, 0.38, 4), toon(0xf59e0b), 0, 1.7, 0, 0, Math.PI / 4, 0, true);
@@ -265,17 +267,18 @@ function buildAnimeStructure(id, lvl, toonGrad, windowMats) {
     g.add(l1, l2);
   }
 
-  // --- LEVEL 4 ADDITION: Second Side Wing + Fluttering Anime Festival Banners ---
+  // --- LEVEL 4 ADDITION: Courtyard Pillars, Fluttering Anime Banners & Second Side Wing ---
   if (lvl >= 4) {
     add(new THREE.BoxGeometry(0.56, 0.56, 0.58), toon(0xe0f2fe), -0.82, 0.44, -0.18, 0, 0, 0, true);
     add(new THREE.ConeGeometry(0.48, 0.32, 4), toon(0x00b4ff), -0.82, 0.88, -0.18, 0, Math.PI / 4, 0, true);
+    // Twin red-and-gold anime festival banners
     [-0.9, 0.9].forEach((bx) => {
       add(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 6), toon(0x78350f), bx, 0.76, 0.56);
       add(new THREE.BoxGeometry(0.24, 0.44, 0.04), toon(0xff2e63, 0xff2e63, 0.4), bx + 0.12, 1.12, 0.56);
     });
   }
 
-  // --- LEVEL 5 MAX ADDITION: Golden Roof Crown, Spinning Crystal, Mini Sakura & Radiant Aura ---
+  // --- LEVEL 5 MAX ADDITION: Golden Roof Crown, Floating Energy Crystal, Mini Sakura & Radiant Aura ---
   if (lvl >= 5) {
     add(new THREE.ConeGeometry(0.46, 0.66, 6), toon(0xfde047, 0xf59e0b, 0.65), 0, 2.22, 0, 0, 0, 0, true);
     const crystal = add(new THREE.OctahedronGeometry(0.26, 0), toon(0x00e5ff, 0x00e5ff, 1.25), 0, 2.86, 0);
@@ -420,6 +423,7 @@ export function renderIslandView(container, onHudUpdate) {
   };
   skyBtn.addEventListener('click', () => { skyIdx = (skyIdx + 1) % skyModes.length; applySky(); });
 
+  // Cel-Shaded Sparkling Anime Ocean
   const oceanGeo = new THREE.PlaneGeometry(110, 110, 36, 36);
   oceanGeo.rotateX(-Math.PI / 2);
   const oceanPos = oceanGeo.attributes.position;
@@ -433,6 +437,7 @@ export function renderIslandView(container, onHudUpdate) {
   ocean.receiveShadow = true;
   scene.add(ocean);
 
+  // Sculpted Anime Cel-Shaded Island Terrain
   const terrGeo = new THREE.PlaneGeometry(24, 24, 58, 58);
   terrGeo.rotateX(-Math.PI / 2);
   const tPos = terrGeo.attributes.position;
@@ -479,11 +484,13 @@ export function renderIslandView(container, onHudUpdate) {
   waterfall.rotation.x = -0.35;
   scene.add(waterfall);
 
+  // Iconic Vermilion Torii Gate welcoming visitors from the Harbor Pier
   const torii = makeToriiGate(toonGrad);
   torii.position.set(6.4, islandHeight(6.4, 2.8) - 0.04, 2.8);
   torii.rotation.y = Math.PI / 2;
   scene.add(torii);
 
+  // Anime Mine Tunnel Entrance
   const mineGroup = new THREE.Group();
   mineGroup.position.set(0, islandHeight(0, 2.2), 2.2);
   const rockArch = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 1), new THREE.MeshToonMaterial({ color: 0x64748b, gradientMap: toonGrad }));
@@ -495,6 +502,7 @@ export function renderIslandView(container, onHudUpdate) {
   mineGroup.add(rockArch, hole, beamTop);
   scene.add(mineGroup);
 
+  // Wooden Harbor Dock + Anime Sailboat
   const dock = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 0.9), new THREE.MeshToonMaterial({ color: 0xb45309, gradientMap: toonGrad }));
   dock.position.set(9.4, 0.16, 2.2); dock.castShadow = true;
   scene.add(dock);
@@ -509,6 +517,7 @@ export function renderIslandView(container, onHudUpdate) {
   boat.add(hull, mast, sail);
   scene.add(boat);
 
+  // Blooming Sakura Cherry Blossom Trees around the island!
   const swayObjects = [];
   [[-7.8, 2.2, 1.15], [-6.8, -5.6, 1.05], [7.5, -2.5, 1.2], [5.8, 6.2, 1.0], [-1.5, 7.6, 1.1], [8.2, 0.4, 0.95], [-8.0, -0.5, 1.1], [-2.5, -6.8, 1.0]].forEach(([px, pz, sc]) => {
     const tree = makeSakuraTree(toonGrad, sc);
@@ -519,6 +528,7 @@ export function renderIslandView(container, onHudUpdate) {
     if (cr) swayObjects.push(cr);
   });
 
+  // Drifting Pink Sakura Petals floating across the whole 3D island!
   const petals = [];
   const petalGeo = new THREE.PlaneGeometry(0.14, 0.1);
   const petalMat = new THREE.MeshBasicMaterial({ color: 0xffb3d9, side: THREE.DoubleSide });
@@ -529,6 +539,7 @@ export function renderIslandView(container, onHudUpdate) {
     petals.push({ m: p, sp: 0.015 + Math.random() * 0.015, off: Math.random() * 10 });
   }
 
+  // Fluffy Anime Cumulus Clouds
   const clouds = [];
   const cloudMat = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toonGrad });
   for (let i = 0; i < 6; i++) {
@@ -544,6 +555,7 @@ export function renderIslandView(container, onHudUpdate) {
     clouds.push(cg);
   }
 
+  // Circling Seagulls
   const birds = [];
   for (let i = 0; i < 4; i++) {
     const bg = new THREE.Group();
@@ -555,6 +567,7 @@ export function renderIslandView(container, onHudUpdate) {
     birds.push({ g: bg, wL, wR, r: 5 + i * 1.8, h: 4.8 + i * 0.6, sp: 0.0007 + i * 0.00018, off: i * 1.6 });
   }
 
+  // Interactive Beach Treasure Chest
   const chestGroup = new THREE.Group();
   const chestBox = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.42, 0.44), new THREE.MeshToonMaterial({ color: 0xb45309, gradientMap: toonGrad }));
   chestBox.position.y = 0.22;
@@ -583,6 +596,7 @@ export function renderIslandView(container, onHudUpdate) {
     }
   };
 
+  // Walking Anime Chibi Colonists
   const colonists = [];
   const syncColonists = () => {
     colonists.forEach((c) => scene.remove(c.g));
@@ -669,24 +683,44 @@ export function renderIslandView(container, onHudUpdate) {
     closeX.addEventListener('click', () => { popCard.style.display = 'none'; desiredTargetX = 0; desiredTargetZ = 0; });
     row.append(info, closeX);
 
-    const actBtn = document.createElement('button');
-    actBtn.className = 'act-btn';
-    actBtn.style.cssText = 'width:100%;margin-top:9px;padding:10px;font-size:13px;';
-    actBtn.textContent = maxed ? 'MAX LEVEL ✓' : lvl === 0 ? `🏗️ Build ${b.name} (${cost.toLocaleString()}g)` : `⬆️ Upgrade to Lv ${lvl + 1} (${cost.toLocaleString()}g)`;
-    actBtn.disabled = maxed || state.gold < cost;
-    actBtn.addEventListener('click', () => {
-      const res = buyColonyBuilding(b.id);
+    const dCost = diamondCost(cost);
+    const perkLine = document.createElement('div');
+    perkLine.className = 'sub';
+    perkLine.style.color = '#38bdf8';
+    perkLine.textContent = `✨ Perk: ${b.perk || b.desc}`;
+
+    const btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;gap:6px;margin-top:9px;';
+    const doBuy = (useDia) => {
+      const res = buyColonyBuilding(b.id, useDia);
       if (res === 'built' || res === 'upgraded') {
         sfx.jackpot();
-        burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1]), b.pos[1], 0xff85c0, 24);
+        burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1]), b.pos[1], useDia ? 0x00e5ff : 0xff85c0, 24);
         syncBuildings();
         refreshUI();
         onHudUpdate();
         openBuildingPopup(b.id);
         showToast(res === 'built' ? `🌸 Built ${b.name}!` : `⬆️ Expanded ${b.name} to Lv ${state.colony[b.id]}!`);
       }
-    });
-    popCard.append(row, actBtn);
+    };
+    const gBtn = document.createElement('button');
+    gBtn.className = 'act-btn';
+    gBtn.style.cssText = 'flex:1;padding:10px 6px;font-size:12px;';
+    gBtn.textContent = maxed ? 'MAX LEVEL ✓' : `${lvl === 0 ? 'Build' : `Lv ${lvl + 1}`} · ${cost.toLocaleString()}g`;
+    gBtn.disabled = maxed || state.gold < cost;
+    gBtn.addEventListener('click', () => doBuy(false));
+    btnRow.appendChild(gBtn);
+
+    if (!maxed) {
+      const dBtn = document.createElement('button');
+      dBtn.className = 'act-btn';
+      dBtn.style.cssText = 'padding:10px 10px;font-size:12px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;';
+      dBtn.textContent = `💎 ${dCost}`;
+      dBtn.disabled = state.diamonds < dCost;
+      dBtn.addEventListener('click', () => doBuy(true));
+      btnRow.appendChild(dBtn);
+    }
+    popCard.append(row, perkLine, btnRow);
   };
 
   let yaw = 0.55, pitch = 0.54, dist = 18.5;
@@ -712,12 +746,14 @@ export function renderIslandView(container, onHudUpdate) {
     while (obj && !obj.userData?.type) obj = obj.parent;
     if (obj?.userData?.type === 'chest' && chestGroup.visible) {
       const bonus = 50 + getColonySummary().built * 25;
+      const gotDia = Math.random() < 0.2 ? 1 : 0;
       state.gold += bonus;
+      if (gotDia) state.diamonds += gotDia;
       saveState();
       sfx.jackpot();
-      burst3D(chestGroup.position.x, chestGroup.position.y, chestGroup.position.z, 0xfde047, 22);
+      burst3D(chestGroup.position.x, chestGroup.position.y, chestGroup.position.z, gotDia ? 0x00e5ff : 0xfde047, 22);
       chestGroup.visible = false;
-      showToast(`🎁 Beach Treasure Found! +${bonus}g!`);
+      showToast(gotDia ? `🎁 Beach Treasure! +${bonus}g & +1 💎!` : `🎁 Beach Treasure Found! +${bonus}g!`);
       refreshUI();
       onHudUpdate();
       setTimeout(() => { if (islandRenderer) placeChest(); }, 25000);
@@ -786,16 +822,15 @@ export function renderIslandView(container, onHudUpdate) {
       card.className = 'card';
       const info = document.createElement('div');
       const tag = lvl === 0 ? `<span style="color:#94a3b8">[${b.cat}]</span>` : `<span style="color:#34d399">Lv ${lvl}/5</span>`;
-      info.innerHTML = `<div><strong>${b.name}</strong> ${tag}</div><div class="sub">${b.desc} · +${b.gpm}g/m</div>`;
-      const btn = document.createElement('button');
-      btn.className = 'act-btn';
-      btn.textContent = maxed ? 'MAX ✓' : lvl === 0 ? `Build ${cost.toLocaleString()}g` : `Up ${cost.toLocaleString()}g`;
-      btn.disabled = maxed || state.gold < cost;
-      btn.addEventListener('click', () => {
-        const res = buyColonyBuilding(b.id);
+      const dCost = diamondCost(cost);
+      info.innerHTML = `<div><strong>${b.name}</strong> ${tag}</div><div class="sub" style="color:#38bdf8;">${b.perk || b.desc}</div><div class="sub">+${b.gpm}g/m · +${b.pop} Pop</div>`;
+      const bWrap = document.createElement('div');
+      bWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;flex-shrink:0;';
+      const runBuy = (useDia) => {
+        const res = buyColonyBuilding(b.id, useDia);
         if (res === 'built' || res === 'upgraded') {
           sfx.jackpot();
-          burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1]), b.pos[1], 0xff85c0, 24);
+          burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1]), b.pos[1], useDia ? 0x00e5ff : 0xff85c0, 24);
           syncBuildings();
           refreshUI();
           onHudUpdate();
@@ -804,8 +839,23 @@ export function renderIslandView(container, onHudUpdate) {
           desiredTargetZ = b.pos[1] * 0.45;
           showToast(res === 'built' ? `🌸 Built ${b.name}!` : `⬆️ Expanded ${b.name} to Lv ${state.colony[b.id]}!`);
         }
-      });
-      card.append(info, btn);
+      };
+      const gBtn = document.createElement('button');
+      gBtn.className = 'act-btn';
+      gBtn.textContent = maxed ? 'MAX ✓' : `${cost.toLocaleString()}g`;
+      gBtn.disabled = maxed || state.gold < cost;
+      gBtn.addEventListener('click', () => runBuy(false));
+      bWrap.appendChild(gBtn);
+      if (!maxed) {
+        const dBtn = document.createElement('button');
+        dBtn.className = 'act-btn';
+        dBtn.style.cssText = 'background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;padding:5px 8px;font-size:11px;';
+        dBtn.textContent = `💎 ${dCost}`;
+        dBtn.disabled = state.diamonds < dCost;
+        dBtn.addEventListener('click', () => runBuy(true));
+        bWrap.appendChild(dBtn);
+      }
+      card.append(info, bWrap);
       dList.appendChild(card);
     }
   };
@@ -842,6 +892,7 @@ export function renderIslandView(container, onHudUpdate) {
     boat.rotation.z = Math.sin(t * 1.9) * 0.06;
     swayObjects.forEach((cr, i) => { cr.rotation.z = Math.sin(t * 1.6 + i) * 0.07; });
 
+    // Drifting Pink Sakura Petals
     petals.forEach((p) => {
       p.m.position.x += p.sp;
       p.m.position.y -= p.sp * 0.55;
