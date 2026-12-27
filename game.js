@@ -1,9 +1,9 @@
 import {
-  GEMS, MINES, MINERS, SHOP_ITEMS, BOUNTIES, state, upgradeCost, nextUnlockIndex, getStats,
-  activeMiner, buyOrSelectMiner, rollGemDrop, clearCurrentMine, markPuzzleSolved, sellGem, sellAllGems,
-  buyUpgrade, buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
+  GEMS, MINES, MINERS, RESEARCH_TECHS, SHOP_ITEMS, BOUNTIES, state, nextUnlockIndex, getStats,
+  getEquipLevels, activeMiner, isMinerUnlocked, selectMiner, rollGemDrop, clearCurrentMine, markPuzzleSolved,
+  sellGem, sellAllGems, buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
   canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState,
-  currentFloor, advanceFloor, needsUpkeep, completeUpkeep
+  currentFloor, advanceFloor, needsUpkeep, completeUpkeep, diamondCost, hasResearch, buyResearch, getColonySummary
 } from './economy.js?v=12';
 import { Mine3DRenderer } from './render3d.js?v=1';
 import { renderIslandView, disposeIsland } from './island3d.js?v=1';
@@ -17,6 +17,7 @@ const fxCanvas = document.getElementById('fx');
 const hudMine = document.getElementById('mine-label');
 const hudHp = document.getElementById('hp-label');
 const hudGold = document.getElementById('gold-label');
+const hudDia = document.getElementById('dia-label');
 const muteBtn = document.getElementById('mute-btn');
 const boostBar = document.getElementById('boost-bar');
 const panel = document.getElementById('panel');
@@ -24,7 +25,6 @@ const panel = document.getElementById('panel');
 muteBtn.textContent = muted ? '🔇' : '🔊';
 muteBtn.addEventListener('click', () => { muteBtn.textContent = toggleMute() ? '🔇' : '🔊'; });
 
-// Bigger 21x21 Tunnel & Cavern Mine!
 const GRID = 21, CENTER = 10;
 const view3d = new Mine3DRenderer(canvas, fxCanvas, GRID);
 window.addEventListener('resize', () => view3d.resize());
@@ -49,6 +49,24 @@ function countRocks() {
   return n;
 }
 
+function sonarArrow() {
+  if (!hasResearch('sonar')) return '';
+  let best = null, bestD = 999;
+  for (let y = 0; y < GRID; y++) {
+    for (let x = 0; x < GRID; x++) {
+      const t = map[y][x];
+      if (t === 9 || (t >= 1 && t <= 3)) {
+        const d = Math.hypot(x - player.x, y - player.y);
+        if (d < bestD) { bestD = d; best = { x, y, t }; }
+      }
+    }
+  }
+  if (!best) return '';
+  const dx = best.x - player.x, dy = best.y - player.y;
+  const arr = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '➡️' : '⬅️') : (dy > 0 ? '⬇️' : '⬆️');
+  return ` · 📡${best.t === 9 ? '🔑' : '🪨'}${arr}`;
+}
+
 function canStepElev(x1, y1, x2, y2) {
   if (elev[y1][x1] === elev[y2][x2]) return true;
   const t1 = map[y1][x1], t2 = map[y2][x2];
@@ -58,7 +76,7 @@ function canStepElev(x1, y1, x2, y2) {
 function generateFloor() {
   map = Array.from({ length: GRID }, () => Array(GRID).fill(5));
   elev = Array.from({ length: GRID }, () => Array(GRID).fill(0));
-  keysHeld = 0;
+  keysHeld = hasResearch('skeleton') ? 1 : 0;
 
   const carve = (x, y, val = 0) => {
     if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) map[y][x] = val;
@@ -82,35 +100,19 @@ function generateFloor() {
 
   carveRoom(CENTER, CENTER, 2, 2, 0);
 
-  const rooms = [
-    { x: 4,  y: 4,  rx: 2, ry: 2, el: 1, access: 'ramp' },
-    { x: 16, y: 4,  rx: 2, ry: 2, el: 1, access: 'ladder' },
-    { x: 4,  y: 16, rx: 2, ry: 2, el: 0, locked: true },
-    { x: 16, y: 16, rx: 2, ry: 2, el: 0, locked: true },
-    { x: 10, y: 3,  rx: 1, ry: 1, el: 0, deadEnd: true },
-    { x: 3,  y: 10, rx: 1, ry: 1, el: 0, deadEnd: true },
-    { x: 17, y: 10, rx: 1, ry: 1, el: 0, deadEnd: true },
-    { x: 10, y: 17, rx: 1, ry: 1, el: 0, deadEnd: true }
-  ];
-
   carveTunnel(CENTER, CENTER, 10, 3);
   carveTunnel(CENTER, CENTER, 3, 10);
   carveTunnel(CENTER, CENTER, 17, 10);
   carveTunnel(CENTER, CENTER, 10, 17);
 
-  // NW Elevated Terrace via Sloped 3D Ramp (6)
   carveTunnel(4, 10, 4, 7);
   carveRoom(4, 4, 2, 2, 1);
-  map[6][4] = 6;
-  elev[6][4] = 0;
+  map[6][4] = 6; elev[6][4] = 0;
 
-  // NE Elevated Terrace via Short 3D Ladder (7)
   carveTunnel(16, 10, 16, 7);
   carveRoom(16, 4, 2, 2, 1);
-  map[6][16] = 7;
-  elev[6][16] = 0;
+  map[6][16] = 7; elev[6][16] = 0;
 
-  // SW & SE Locked Vault Chambers sealed by Locked Doors (8)
   carveTunnel(4, 10, 4, 13);
   carveRoom(4, 16, 2, 2, 0);
   map[14][4] = 8;
@@ -119,14 +121,12 @@ function generateFloor() {
   carveRoom(16, 16, 2, 2, 0);
   map[14][16] = 8;
 
-  rooms.filter((r) => r.deadEnd).forEach((r) => carveRoom(r.x, r.y, r.rx, r.ry, 0));
+  [[10, 3], [3, 10], [17, 10], [10, 17]].forEach(([x, y]) => carveRoom(x, y, 1, 1, 0));
 
-  // Place 2 Glowing Golden Mine Keys (9) in reachable dead-ends / elevated terraces
   const keySpots = [[3, 10], [17, 10], [10, 3], [4, 3], [16, 3]].sort(() => Math.random() - 0.5);
   map[keySpots[0][1]][keySpots[0][0]] = 9;
   map[keySpots[1][1]][keySpots[1][0]] = 9;
 
-  // Scatter Mineable Ore Clusters inside chambers & dead-ends
   const placeCluster = (cx, cy, count, rich = false) => {
     let placed = 0;
     for (let dy = -2; dy <= 2; dy++) {
@@ -171,11 +171,11 @@ function launchUpkeep(targetMineIdx) {
     targetMineIdx,
     panel,
     () => {
-      const reward = completeUpkeep(targetMineIdx);
+      const res = completeUpkeep(targetMineIdx);
       puzzleOpen = false;
       generateFloor();
       switchTab('mine');
-      addFloat(CENTER, CENTER, `${MINES[targetMineIdx].name} OPEN! +${reward}g`, '#00ff9d', 90, 1.5);
+      addFloat(CENTER, CENTER, `${MINES[targetMineIdx].name} OPEN! +${res.gold}g +${res.diamonds}💎`, '#00ff9d', 90, 1.5);
     },
     () => {
       puzzleOpen = false;
@@ -223,7 +223,7 @@ function triggerShrinePuzzle(sx, sy, now) {
         launchUpkeep(res.unlockedIdx);
         return;
       }
-      addFloat(sx, sy, `SHRINE SOLVED! Clear Floor ${MINES[cur].floors} Boss!`, '#c084fc', 85);
+      addFloat(sx, sy, `SHRINE SOLVED! +1💎 (Clear Floor ${MINES[cur].floors} Boss!)`, '#c084fc', 85);
       if (!boss && countRocks() === 0) handleFloorCleared(now);
     },
     () => {
@@ -276,10 +276,12 @@ function dropShieldRocks(count) {
 }
 
 function damagePlayer(amount, label) {
-  hp = Math.max(0, hp - amount);
+  const stats = getStats();
+  const finalDmg = Math.max(1, Math.round(amount * (1 - stats.armorPct)));
+  hp = Math.max(0, hp - finalDmg);
   sfx.hurt();
   shakeAmt = 7;
-  addFloat(player.x, player.y, label, '#ef4444', 60);
+  addFloat(player.x, player.y, label.replace(`-${amount}`, `-${finalDmg}`), '#ef4444', 60);
   if (hp <= 0) {
     const lost = applyKnockoutPenalty();
     generateFloor();
@@ -296,10 +298,11 @@ function updateHud() {
   hudMine.textContent = activeTab === 'island' ? '🌸 Anime Island' : `${MINES[cur].name} · F${fl}/${maxF}`;
   hudHp.textContent = `HP ${Math.ceil(hp)}/${maxHp}`;
   hudGold.textContent = `${state.gold.toLocaleString()}g`;
+  if (hudDia) hudDia.textContent = `💎${state.diamonds.toLocaleString()}`;
 
   let status;
   if (activeTab === 'island') {
-    status = 'Build your 3D Anime Colony Island with Gold from the Mines & Casino!';
+    status = 'Build Colony structures to upgrade Pickaxe, Boots, Helmet, Skins & Lab!';
   } else if (boss) {
     status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Return to Center & dodge red ring!)`;
   } else {
@@ -308,9 +311,9 @@ function updateHud() {
       : 'Peak';
     const keyTag = `🔑${keysHeld}`;
     const floorTag = fl < maxF ? `F${fl}/${maxF}` : `FINAL F${fl}/${maxF}`;
-    status = enemies.length > 0
+    status = (enemies.length > 0
       ? `⚔️${enemies.length} · ${floorTag} · Ore: ${countRocks()} · ${keyTag} · ${shrineHint}`
-      : `${floorTag} · Ore left: ${countRocks()} · ${keyTag} · ${shrineHint}`;
+      : `${floorTag} · Ore: ${countRocks()} · ${keyTag} · ${shrineHint}`) + sonarArrow();
   }
   boostBar.textContent = activeBoostText(status);
 }
@@ -356,17 +359,31 @@ document.querySelectorAll('.tab').forEach((btn) => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
-function addCard(title, sub, btnText, disabled, onClick) {
+function addCard(title, sub, btnText, disabled, onClick, diaBtnCfg = null) {
   const card = document.createElement('div');
   card.className = 'card';
   const info = document.createElement('div');
   info.innerHTML = `<div><strong>${title}</strong></div><div class="sub">${sub}</div>`;
+  const bWrap = document.createElement('div');
+  bWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;flex-shrink:0;';
+
   const btn = document.createElement('button');
   btn.className = 'act-btn';
   btn.textContent = btnText;
   btn.disabled = disabled;
   btn.addEventListener('click', onClick);
-  card.append(info, btn);
+  bWrap.appendChild(btn);
+
+  if (diaBtnCfg) {
+    const db = document.createElement('button');
+    db.className = 'act-btn';
+    db.style.cssText = 'background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;padding:5px 8px;font-size:11px;';
+    db.textContent = `💎 ${diaBtnCfg.cost}`;
+    db.disabled = diaBtnCfg.disabled;
+    db.addEventListener('click', diaBtnCfg.onClick);
+    bWrap.appendChild(db);
+  }
+  card.append(info, bWrap);
   panel.appendChild(card);
 }
 
@@ -388,7 +405,7 @@ function renderPanel() {
   } else if (activeTab === 'bag') {
     const vipTag = state.perks.vip ? ' (2× VIP!)' : '';
     const totalGold = Object.keys(GEMS).reduce((s, q) => s + Math.floor(state.gems[q] / GEMS[q].rate), 0);
-    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold (includes Colony bonuses!)', 'Sell', totalGold === 0, () => {
+    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold (includes Colony & Lab bonuses!)', 'Sell', totalGold === 0, () => {
       if (sellAllGems() > 0) sfx.coin();
       renderPanel();
     });
@@ -399,54 +416,60 @@ function renderPanel() {
         renderPanel();
       });
     });
-  } else if (activeTab === 'upgrades') {
+  } else if (activeTab === 'lab') {
     if (canClaimDaily()) {
-      addCard(`🎁 Daily Bonus (Day ${Math.min(7, state.dailyStreak + 1)})`, 'Free Gold + Speed Boost on Day 3+', 'Claim!', false, () => {
+      addCard(`🎁 Daily Bonus (Day ${Math.min(7, state.dailyStreak + 1)})`, 'Free Gold + 💎 Diamonds + Speed Boost on Day 3+', 'Claim!', false, () => {
         claimDaily(); sfx.jackpot(); renderPanel();
       });
     }
-    addSectionLabel('Equipment Upgrades');
-    [
-      ['pick', 'Pickaxe', 'Faster mining, stronger combat & +10 Max HP'],
-      ['boots', 'Boots', 'Faster movement, dodging & +10 Max HP'],
-      ['helmet', 'Helmet', 'Wider 3D headlamp & +10 Max HP']
-    ].forEach(([key, name, desc]) => {
-      const lvl = state.upgrades[key], cost = upgradeCost(key);
-      addCard(`${name} (Lv ${lvl})`, desc, `${cost.toLocaleString()}g`, state.gold < cost, () => {
-        if (buyUpgrade(key)) { hp = Math.min(getStats().maxHp, hp + 10); sfx.coin(); }
-        renderPanel();
-      });
+
+    const col = getColonySummary();
+    const eq = getEquipLevels();
+    addSectionLabel(`🔬 Colony Research Lab (Lv ${col.labLevel}/5)`);
+    if (col.labLevel === 0) {
+      addCard('Build the Colony Research Lab', 'Build the Lab on your 3D Island (4,000g or 40💎) to unlock 10 techs!', 'Go Island', false, () => switchTab('island'));
+    }
+    RESEARCH_TECHS.forEach((tech) => {
+      const done = hasResearch(tech.id);
+      const locked = col.labLevel < tech.labLv;
+      const dCost = diamondCost(tech.cost);
+      addCard(
+        tech.name,
+        `${tech.desc} ${locked ? `· Requires Lab Lv ${tech.labLv}` : ''}`,
+        done ? 'Done ✓' : locked ? `Lab Lv${tech.labLv}` : `${tech.cost.toLocaleString()}g`,
+        done || locked || state.gold < tech.cost,
+        () => { if (buyResearch(tech.id, false) === 'ok') { hp = getStats().maxHp; sfx.jackpot(); } renderPanel(); },
+        (!done && !locked) ? { cost: dCost, disabled: state.diamonds < dCost, onClick: () => { if (buyResearch(tech.id, true) === 'ok') { hp = getStats().maxHp; sfx.jackpot(); } renderPanel(); } } : null
+      );
     });
 
-    addSectionLabel('3D Miner Tiers (Starts at 850g)');
+    addSectionLabel(`⛏️ Colony-Driven Gear (Pick Lv${eq.pick} · Boots Lv${eq.boots} · Light Lv${eq.helmet})`);
+    addCard('How Gear Upgrades Work', 'Upgrade Blacksmith Forge (Pickaxe), Lumber Mill (Boots) & Lighthouse (Helmet) on your 3D Island!', 'Island', false, () => switchTab('island'));
+
+    addSectionLabel('🧑🏽‍🚀 Unlocked Miner Skins (From Colony Buildings)');
     MINERS.forEach((m, idx) => {
-      const owned = state.unlockedMiners.includes(idx);
+      const owned = isMinerUnlocked(idx);
       const equipped = state.currentMiner === idx;
-      const statsText = `${m.spd}× Spd · ${m.gems}× Gems · +${m.hp} HP${m.vis ? ` · +${m.vis} Light` : ''}`;
-      const label = equipped ? 'Equipped' : owned ? 'Equip' : `${m.cost.toLocaleString()}g`;
-      addCard(m.name, statsText, label, equipped || (!owned && state.gold < m.cost), () => {
-        const res = buyOrSelectMiner(idx);
-        if (res === 'bought' || res === 'selected') {
-          hp = getStats().maxHp;
-          if (res === 'bought') sfx.jackpot(); else sfx.coin();
-        }
-        renderPanel();
+      const reqTxt = m.req ? `Unlock via ${m.req.id.toUpperCase()} Lv ${m.req.lvl}` : 'Starter Skin';
+      const statsText = `${m.spd}× Spd · ${m.gems}× Gems · +${m.hp} HP · ${owned ? 'Unlocked ✓' : reqTxt}`;
+      addCard(m.name, statsText, equipped ? 'Equipped' : owned ? 'Equip' : 'Locked', equipped || !owned, () => {
+        if (selectMiner(idx)) { hp = getStats().maxHp; sfx.coin(); renderPanel(); }
       });
     });
 
-    addSectionLabel('Bounties');
+    addSectionLabel('🏆 Bounties (Gold + Rare 💎)');
     BOUNTIES.forEach((b) => {
       const done = state.claimedBounties.includes(b.id);
       const prog = Math.min(b.target, state.stats[b.stat]);
-      addCard(`🏆 ${b.title} (${prog}/${b.target})`, `${b.desc} → +${b.reward}g`, done ? 'Claimed' : `Claim +${b.reward}g`, done || prog < b.target, () => {
-        if (claimBounty(b.id) > 0) sfx.jackpot();
+      addCard(`🏆 ${b.title} (${prog}/${b.target})`, `${b.desc} → +${b.reward}g & +${b.dia}💎`, done ? 'Claimed' : `Claim!`, done || prog < b.target, () => {
+        if (claimBounty(b.id)) sfx.jackpot();
         renderPanel();
       });
     });
   } else if (activeTab === 'mines') {
     if (canPrestige()) {
       addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +25% Gem, Gold & Colony boost', 'Prestige!', false, () => {
-        if (confirm('Prestige resets mines & upgrades for a permanent +25% boost (your Colony Island stays!). Continue?')) {
+        if (confirm('Prestige resets mines for a permanent +25% boost (your Colony Island, Lab Research & Diamonds stay!). Continue?')) {
           doPrestige(); sfx.jackpot(); generateFloor(); renderPanel();
         }
       });
@@ -467,21 +490,27 @@ function renderPanel() {
           : unlocked
             ? `Floor ${fl}/${m.floors} · Boss: ${bossOk ? '✓' : '✗'} · Shrine (${puzName}): ${puzOk ? '✓' : 'Find 🔮'}`
             : isNext ? `${m.floors} Floors · Beat previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : `${m.floors} Floors · Unlock previous mine first`;
-      const label = upkeepReq ? '🛠️ Upkeep' : isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy (${m.cost.toLocaleString()}g)` : 'Locked';
-      addCard(m.name, sub, label, isCurrent || (!unlocked && (!isNext || state.gold < m.cost)), () => {
-        const res = buyOrSelectMine(idx);
+      const label = upkeepReq ? '🛠️ Upkeep' : isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy ${m.cost.toLocaleString()}g` : 'Locked';
+      const dCost = diamondCost(m.cost);
+      const onSelect = (useDia) => {
+        const res = buyOrSelectMine(idx, useDia);
         if (res === 'needs_upkeep' || res === 'bought_needs_upkeep') {
-          sfx.coin();
-          launchUpkeep(idx);
-          return;
+          sfx.coin(); launchUpkeep(idx); return;
         }
         if (res === 'selected') { sfx.coin(); generateFloor(); switchTab('mine'); return; }
         renderPanel();
-      });
+      };
+      addCard(
+        m.name, sub, label,
+        isCurrent || (!unlocked && (!isNext || state.gold < m.cost)),
+        () => onSelect(false),
+        (!unlocked && isNext) ? { cost: dCost, disabled: state.diamonds < dCost, onClick: () => onSelect(true) } : null
+      );
     });
   } else if (activeTab === 'casino') {
     renderCasino(panel, updateHud);
   } else if (activeTab === 'shop') {
+    addSectionLabel('💎 Diamond Packs & Premium Perks');
     SHOP_ITEMS.forEach((item) => {
       const owned = item.once && state.perks[item.type];
       addCard(item.name, item.desc, owned ? 'Owned ✓' : item.price, owned, async () => {
@@ -489,7 +518,7 @@ function renderPanel() {
         renderPanel();
       });
     });
-    addCard('Reset Progress', 'Start over from 0 Gold, bare Island & Coal Mine', 'Reset', false, () => {
+    addCard('Reset Progress', 'Start over from 0 Gold, 0 Diamonds & bare Island', 'Reset', false, () => {
       if (confirm('Erase all progress and start over?')) {
         localStorage.removeItem('gem_miner_save_v1');
         location.reload();
@@ -515,6 +544,11 @@ function loop(now) {
   const stunned = now < stunUntil;
   const livePlay = !puzzleOpen;
   let digPct = 0;
+
+  // Passive HP Regen from Colony Clinic!
+  if (livePlay && stats.regenPerSec > 0 && hp < stats.maxHp) {
+    hp = Math.min(stats.maxHp, hp + stats.regenPerSec * dt);
+  }
 
   const targetElev = map[player.y]?.[player.x] === 6 || map[player.y]?.[player.x] === 7 ? 0.5 : (elev[player.y]?.[player.x] || 0);
   visX += (player.x - visX) * Math.min(1, dt * 15);
@@ -565,7 +599,7 @@ function loop(now) {
           player.x = nx; player.y = ny;
           if (map[ny][nx] >= 1 && map[ny][nx] <= 3) { map[ny][nx] = 0; view3d.removeTile(nx, ny); }
         }
-        stunUntil = now + 1100;
+        stunUntil = now + Math.round(1100 * (1 - stats.stunReduce));
         boss.hp = Math.min(boss.maxHp, boss.hp + boss.maxHp * 0.12);
         dropShieldRocks(2);
         const bossDmg = 20 + state.currentMine * 12;
@@ -617,8 +651,8 @@ function loop(now) {
           if (res.unlockedIdx != null) {
             launchUpkeep(res.unlockedIdx);
           } else {
-            const msg = res.needsPuzzle ? `BOSS CLEARED! Find & solve 🔮 Shrine!`
-              : `QUANTUM CORE CLEARED! +${res.bonusGold}g`;
+            const msg = res.needsPuzzle ? `BOSS CLEARED! +${res.diaBonus}💎 (Solve 🔮 Shrine!)`
+              : `QUANTUM CORE CLEARED! +${res.bonusGold}g +${res.diaBonus}💎`;
             addFloat(CENTER, CENTER, msg, '#00ff88', 95, 1.5);
             addFloat(CENTER, CENTER, `+${res.bonusGold}g & +${drop.qty} ${GEMS[drop.quality].name}`, '#fbbf24', 95, 1.1);
           }
@@ -667,8 +701,9 @@ function loop(now) {
           if (tile === 3) { sfx.jackpot(); shakeAmt = 9; }
           else if (tile === 2) sfx.veinBreak();
           else sfx.rockBreak();
-          view3d.spawnParticles(tx, ty, tile === 3 ? '#fbbf24' : tile === 2 ? mine.vein : '#7a8294', tile === 3 ? 20 : 10, elev[ty][tx]);
-          addFloat(tx, ty, `${drop.jackpot ? 'JACKPOT! ' : ''}+${drop.qty} ${GEMS[drop.quality].name}`, drop.jackpot ? '#fbbf24' : GEMS[drop.quality].color, drop.jackpot ? 65 : 45);
+          view3d.spawnParticles(tx, ty, drop.diaFound ? '#00e5ff' : tile === 3 ? '#fbbf24' : tile === 2 ? mine.vein : '#7a8294', tile === 3 ? 20 : 10, elev[ty][tx]);
+          const txt = `${drop.diaFound ? '💎 +1 DIAMOND! ' : drop.jackpot ? 'JACKPOT! ' : ''}+${drop.qty} ${GEMS[drop.quality].name}`;
+          addFloat(tx, ty, txt, drop.diaFound ? '#00e5ff' : drop.jackpot ? '#fbbf24' : GEMS[drop.quality].color, drop.jackpot ? 68 : 45);
           digging = null;
           if (!boss && enemies.length < 4 && Math.random() < 0.16) spawnEnemy(tx, ty, now);
           if (!boss && countRocks() === 0) handleFloorCleared(now);
@@ -683,7 +718,7 @@ function loop(now) {
 
   view3d.render({
     visX, visY, visElev, facing, stepPhase, digPct, digging, boss, enemies,
-    mine, miner: activeMiner(), upgrades: state.upgrades,
+    mine, miner: activeMiner(), upgrades: getEquipLevels(),
     hasDrone: state.perks.drone, stunned, visRadius: stats.visRadius,
     shakeAmt, floats, now
   });
