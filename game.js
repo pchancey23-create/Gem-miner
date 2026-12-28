@@ -5,14 +5,14 @@ import {
   canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState,
   currentFloor, advanceFloor, needsUpkeep, completeUpkeep, diamondCost, hasResearch, buyResearch,
   getColonySummary, recordVaultOpened, canEnterDiamondMine, diamondMineCooldownRemaining, startDiamondMineRun
-} from './economy.js?v=14';
-import { Mine3DRenderer } from './render3d.js?v=3';
-import { renderIslandView, disposeIsland } from './island3d.js?v=4';
+} from './economy.js?v=15';
+import { Mine3DRenderer } from './render3d.js?v=4';
+import { renderIslandView, disposeIsland } from './island3d.js?v=5';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
-import { renderCasino, disposeCasino } from './casino.js?v=4';
+import { renderCasino, disposeCasino } from './casino.js?v=5';
 import { sfx, muted, toggleMute } from './sfx.js?v=1';
-import { renderTrophyWall, playRescueCutscene } from './story.js?v=1';
+import { renderTrophyWall, playRescueCutscene, disposeStoryStages } from './story.js?v=2';
 
 const canvas = document.getElementById('game');
 const fxCanvas = document.getElementById('fx');
@@ -290,7 +290,7 @@ function updateHud() {
   if (hudDia) hudDia.textContent = `💎${state.diamonds.toLocaleString()}`;
 
   let status;
-  if (activeTab === 'island') status = 'Tap Chloe\'s Pink Villa 💖 to talk & flirt, or switch to Celestial Isle (💎)!';
+  if (activeTab === 'island') status = 'Tap Chloe\'s Pink Villa 💖 to step inside, or switch to Celestial Isle (💎)!';
   else if (boss) status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Defeat to rescue Friend #${cur + 1}!)`;
   else if (inDiamondRift) status = `💎 Diamond Rift · Rocks Left: ${countRocks()} · Extracted: +${riftDiaTotal}💎` + sonarArrow();
   else {
@@ -303,7 +303,7 @@ function updateHud() {
 document.getElementById('new-floor').addEventListener('click', () => { if (!inDiamondRift) generateFloor(false); });
 
 function switchTab(tabId) {
-  puzzleOpen = false; resetJoy(); disposeIsland(); disposeCasino(); activeTab = tabId;
+  puzzleOpen = false; resetJoy(); disposeIsland(); disposeCasino(); disposeStoryStages(); activeTab = tabId;
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
   panel.style.display = activeTab === 'mine' ? 'none' : 'flex';
   if (activeTab !== 'mine') renderPanel();
@@ -328,7 +328,7 @@ function addSectionLabel(text) {
 function fmtCooldown(ms) { return `${Math.floor(ms / 3600000)}h ${Math.floor((ms % 3600000) / 60000)}m`; }
 
 function renderPanel() {
-  disposeIsland(); disposeCasino(); panel.innerHTML = ''; updateHud();
+  disposeIsland(); disposeCasino(); disposeStoryStages(); panel.innerHTML = ''; updateHud();
 
   if (activeTab === 'island') {
     renderIslandView(panel, updateHud, () => switchTab('wall'));
@@ -373,7 +373,7 @@ function renderPanel() {
         if (startDiamondMineRun()) { sfx.jackpot(); generateFloor(true); switchTab('mine'); addFloat(CENTER, CENTER, '💎 WELCOME TO THE DIAMOND RIFT!', '#38bdf8', 85, 1.5); }
       });
 
-    if (canPrestige()) addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +25% Gem, Gold & Colony boost', 'Prestige!', false, () => { if (confirm('Prestige resets mines for a permanent +25% boost (Islands, Trophy Wall, Lab & Diamonds stay!). Continue?')) { doPrestige(); sfx.jackpot(); generateFloor(false); renderPanel(); } });
+    if (canPrestige()) addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +20% Gem, Gold & Colony boost', 'Prestige!', false, () => { if (confirm('Prestige resets mines for a permanent +20% boost (Islands, Trophy Wall, Lab & Diamonds stay!). Continue?')) { doPrestige(); sfx.jackpot(); generateFloor(false); renderPanel(); } });
     addSectionLabel('⛏️ 13 Mines (Rescue All 13 Missing Friends!)');
     const nextIdx = nextUnlockIndex();
     MINES.forEach((m, idx) => {
