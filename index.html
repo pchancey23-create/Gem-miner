@@ -39,28 +39,24 @@
       padding: 4px 10px; border-bottom: 1px solid #1e293b;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    #stage { position: relative; flex: 1; overflow: hidden; background: #050811; }
+    #stage { position: relative; flex: 1; overflow: hidden; background: #050811; touch-action: none; }
     #game, #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     #fx { pointer-events: none; }
-    #controls {
-      position: absolute; left: 0; right: 0; bottom: 14px;
-      display: flex; align-items: flex-end; justify-content: space-between;
-      padding: 0 18px; pointer-events: none; z-index: 5;
-    }
     #joy-base {
-      width: 108px; height: 108px; border-radius: 50%;
-      background: rgba(15, 23, 42, 0.58); border: 2px solid rgba(56, 189, 248, 0.5);
+      position: absolute; left: 20px; top: 20px; width: 108px; height: 108px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45); border: 2px solid rgba(56, 189, 248, 0.7);
       display: flex; align-items: center; justify-content: center;
-      pointer-events: auto; touch-action: none;
+      pointer-events: none; opacity: 0; transition: opacity 0.12s; z-index: 6;
     }
     #joy-knob {
-      width: 46px; height: 46px; border-radius: 50%;
+      width: 44px; height: 44px; border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
       border: 2px solid #e0f2fe; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
     }
     #new-floor {
-      pointer-events: auto; padding: 10px 14px; border-radius: 12px;
-      border: 1px solid #38bdf8; background: rgba(15, 23, 42, 0.82);
+      position: absolute; right: 14px; bottom: 14px; z-index: 7;
+      padding: 10px 14px; border-radius: 12px;
+      border: 1px solid #38bdf8; background: rgba(15, 23, 42, 0.84);
       color: #e0f2fe; font-weight: 800; font-size: 12px;
     }
     #panel {
@@ -107,10 +103,8 @@
     <main id="stage">
       <canvas id="game"></canvas>
       <canvas id="fx"></canvas>
-      <div id="controls">
-        <div id="joy-base"><div id="joy-knob"></div></div>
-        <button id="new-floor">🔄 New Floor</button>
-      </div>
+      <div id="joy-base"><div id="joy-knob"></div></div>
+      <button id="new-floor">🔄 New Floor</button>
       <section id="panel"></section>
     </main>
     <nav id="tabs">
@@ -124,7 +118,7 @@
     </nav>
   </div>
   <script type="module">
-    import('./game.js?v=23');
+    import('./game.js?v=24');
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
   </script>
 </body>
