@@ -6,12 +6,13 @@ import {
   currentFloor, advanceFloor, needsUpkeep, completeUpkeep, diamondCost, hasResearch, buyResearch,
   getColonySummary, recordVaultOpened, canEnterDiamondMine, diamondMineCooldownRemaining, startDiamondMineRun
 } from './economy.js?v=14';
-import { Mine3DRenderer } from './render3d.js?v=2';
-import { renderIslandView, disposeIsland } from './island3d.js?v=3';
+import { Mine3DRenderer } from './render3d.js?v=3';
+import { renderIslandView, disposeIsland } from './island3d.js?v=4';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
 import { renderCasino, disposeCasino } from './casino.js?v=4';
 import { sfx, muted, toggleMute } from './sfx.js?v=1';
+import { renderTrophyWall, playRescueCutscene } from './story.js?v=1';
 
 const canvas = document.getElementById('game');
 const fxCanvas = document.getElementById('fx');
@@ -42,55 +43,36 @@ let enemyId = 1, activeTab = 'island', lastFrame = performance.now();
 
 const joyBase = document.getElementById('joy-base');
 const joyKnob = document.getElementById('joy-knob');
-let joyActive = false, joyTouchId = null, joyOriginX = 0, joyOriginY = 0;
-let joyX = 0, joyY = 0;
+let joyActive = false, joyTouchId = null, joyOriginX = 0, joyOriginY = 0, joyX = 0, joyY = 0;
 
 function showFloatingJoy(cx, cy) {
   const rect = stage.getBoundingClientRect();
   joyOriginX = cx; joyOriginY = cy;
-  joyBase.style.left = `${cx - rect.left - 54}px`;
-  joyBase.style.top = `${cy - rect.top - 54}px`;
-  joyBase.style.opacity = '1';
-  joyKnob.style.transform = 'translate(0px, 0px)';
+  joyBase.style.left = `${cx - rect.left - 54}px`; joyBase.style.top = `${cy - rect.top - 54}px`;
+  joyBase.style.opacity = '1'; joyKnob.style.transform = 'translate(0px, 0px)';
 }
 function updateFloatingJoy(cx, cy) {
   let dx = cx - joyOriginX, dy = cy - joyOriginY;
   const dist = Math.hypot(dx, dy), maxR = 40;
   if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
   joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-  if (dist < 6) { joyX = 0; joyY = 0; }
-  else { joyX = dx / maxR; joyY = dy / maxR; }
+  if (dist < 6) { joyX = 0; joyY = 0; } else { joyX = dx / maxR; joyY = dy / maxR; }
 }
-function resetJoy() {
-  joyActive = false; joyTouchId = null; joyX = 0; joyY = 0;
-  joyBase.style.opacity = '0';
-  joyKnob.style.transform = 'translate(0px, 0px)';
-}
+function resetJoy() { joyActive = false; joyTouchId = null; joyX = 0; joyY = 0; joyBase.style.opacity = '0'; joyKnob.style.transform = 'translate(0px, 0px)'; }
 
 stage.addEventListener('touchstart', (e) => {
   if (activeTab !== 'mine' || puzzleOpen) return;
   if (e.target.closest('#new-floor') || e.target.closest('#panel')) return;
-  const t = e.changedTouches[0];
-  if (!t) return;
-  e.preventDefault();
-  joyActive = true; joyTouchId = t.identifier;
-  showFloatingJoy(t.clientX, t.clientY);
+  const t = e.changedTouches[0]; if (!t) return;
+  e.preventDefault(); joyActive = true; joyTouchId = t.identifier; showFloatingJoy(t.clientX, t.clientY);
 }, { passive: false });
-
 stage.addEventListener('touchmove', (e) => {
   if (!joyActive) return;
-  for (const t of e.changedTouches) {
-    if (t.identifier === joyTouchId) { e.preventDefault(); updateFloatingJoy(t.clientX, t.clientY); break; }
-  }
+  for (const t of e.changedTouches) if (t.identifier === joyTouchId) { e.preventDefault(); updateFloatingJoy(t.clientX, t.clientY); break; }
 }, { passive: false });
-
 stage.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === joyTouchId) resetJoy(); });
 stage.addEventListener('touchcancel', resetJoy);
-
-stage.addEventListener('mousedown', (e) => {
-  if (activeTab !== 'mine' || puzzleOpen || e.target.closest('#new-floor') || e.target.closest('#panel')) return;
-  joyActive = true; showFloatingJoy(e.clientX, e.clientY);
-});
+stage.addEventListener('mousedown', (e) => { if (activeTab !== 'mine' || puzzleOpen || e.target.closest('#new-floor') || e.target.closest('#panel')) return; joyActive = true; showFloatingJoy(e.clientX, e.clientY); });
 window.addEventListener('mousemove', (e) => { if (joyActive && joyTouchId === null) updateFloatingJoy(e.clientX, e.clientY); });
 window.addEventListener('mouseup', () => { if (joyActive && joyTouchId === null) resetJoy(); });
 
@@ -98,80 +80,52 @@ function addFloat(wx, wz, text, color, life = 55, wy = 1.15) {
   const el = elev[Math.round(wz)]?.[Math.round(wx)] || 0;
   floats.push({ wx, wy: wy + el * 0.72, wz, text, color, life });
 }
-
-function countRocks() {
-  let n = 0;
-  for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) if (map[y][x] >= 1 && map[y][x] <= 3) n++;
-  return n;
-}
+function countRocks() { let n = 0; for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) if (map[y][x] >= 1 && map[y][x] <= 3) n++; return n; }
 
 function sonarArrow() {
-  if (!hasResearch('sonar')) return '';
+  if (!hasResearch('sonar') && !getStats(inDiamondRift).freeSonar) return '';
   let best = null, bestD = 999;
-  for (let y = 0; y < GRID; y++) {
-    for (let x = 0; x < GRID; x++) {
-      const t = map[y][x];
-      if (t === 9 || (t >= 1 && t <= 3)) {
-        const d = Math.hypot(x - player.x, y - player.y);
-        if (d < bestD) { bestD = d; best = { x, y, t }; }
-      }
-    }
+  for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
+    const t = map[y][x];
+    if (t === 9 || (t >= 1 && t <= 3)) { const d = Math.hypot(x - player.x, y - player.y); if (d < bestD) { bestD = d; best = { x, y, t }; } }
   }
   if (!best) return '';
   const dx = best.x - player.x, dy = best.y - player.y;
-  const arr = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '➡️' : '⬅️') : (dy > 0 ? '⬇️' : '⬆️');
-  return ` · 📡${best.t === 9 ? '🔑' : '🪨'}${arr}`;
+  return ` · 📡${best.t === 9 ? '🔑' : '🪨'}${Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '➡️' : '⬅️') : (dy > 0 ? '⬇️' : '⬆️')}`;
 }
 
 function isTileWalkable(gx, gy, fromEl) {
   if (gx < 1 || gx >= GRID - 1 || gy < 1 || gy >= GRID - 1) return false;
-  const t = map[gy][gx];
-  if (t !== 0 && t !== 6 && t !== 7 && t !== 9) return false;
+  const t = map[gy][gx]; if (t !== 0 && t !== 6 && t !== 7 && t !== 9) return false;
   const targetEl = elev[gy][gx] || 0;
-  if (targetEl !== fromEl && t !== 6 && t !== 7) {
-    const curT = map[Math.round(player.y)]?.[Math.round(player.x)];
-    if (curT !== 6 && curT !== 7) return false;
-  }
+  if (targetEl !== fromEl && t !== 6 && t !== 7) { const curT = map[Math.round(player.y)]?.[Math.round(player.x)]; if (curT !== 6 && curT !== 7) return false; }
   return true;
 }
-
 function canStandAt(wx, wy, radius = 0.28) {
   const curEl = elev[Math.round(player.y)]?.[Math.round(player.x)] || 0;
-  for (const [px, py] of [[wx - radius, wy - radius], [wx + radius, wy - radius], [wx - radius, wy + radius], [wx + radius, wy + radius]]) {
-    if (!isTileWalkable(Math.round(px), Math.round(py), curEl)) return false;
-  }
+  for (const [px, py] of [[wx - radius, wy - radius], [wx + radius, wy - radius], [wx - radius, wy + radius], [wx + radius, wy + radius]]) if (!isTileWalkable(Math.round(px), Math.round(py), curEl)) return false;
   return true;
 }
-
 function canEnemyStandAt(wx, wy, fromEl, radius = 0.26) {
   for (const [px, py] of [[wx - radius, wy - radius], [wx + radius, wy - radius], [wx - radius, wy + radius], [wx + radius, wy + radius]]) {
     const gx = Math.round(px), gy = Math.round(py);
     if (gx < 1 || gx >= GRID - 1 || gy < 1 || gy >= GRID - 1) return false;
-    const t = map[gy][gx];
-    if (t !== 0 && t !== 6 && t !== 7) return false;
+    const t = map[gy][gx]; if (t !== 0 && t !== 6 && t !== 7) return false;
     if ((elev[gy][gx] || 0) !== fromEl && t !== 6 && t !== 7) return false;
   }
   return true;
 }
 
 function generateFloor(diamondRift = false) {
-  inDiamondRift = diamondRift;
-  riftDiaTotal = 0;
+  inDiamondRift = diamondRift; riftDiaTotal = 0;
   map = Array.from({ length: GRID }, () => Array(GRID).fill(5));
   elev = Array.from({ length: GRID }, () => Array(GRID).fill(0));
   const stats = getStats(inDiamondRift);
   keysHeld = (hasResearch('skeleton') ? 1 : 0) + (stats.extraKeys || 0);
 
   const carve = (x, y, val = 0, el = null) => { if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) { map[y][x] = val; if (el !== null) elev[y][x] = el; } };
-  const carveRoom = (cx, cy, rx, ry, el = 0) => {
-    for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) { map[y][x] = 0; elev[y][x] = el; }
-  };
-  const carveTunnel = (x1, y1, x2, y2, el = 0) => {
-    let cx = x1, cy = y1;
-    while (cx !== x2) { carve(cx, cy, 0, el); cx += Math.sign(x2 - cx); }
-    while (cy !== y2) { carve(cx, cy, 0, el); cy += Math.sign(y2 - cy); }
-    carve(x2, y2, 0, el);
-  };
+  const carveRoom = (cx, cy, rx, ry, el = 0) => { for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) { map[y][x] = 0; elev[y][x] = el; } };
+  const carveTunnel = (x1, y1, x2, y2, el = 0) => { let cx = x1, cy = y1; while (cx !== x2) { carve(cx, cy, 0, el); cx += Math.sign(x2 - cx); } while (cy !== y2) { carve(cx, cy, 0, el); cy += Math.sign(y2 - cy); } carve(x2, y2, 0, el); };
 
   const cur = state.currentMine, fl = currentFloor(cur);
   const layoutId = inDiamondRift ? 2 : (cur * 5 + fl * 3 + Math.floor(Math.random() * 6)) % 6;
@@ -182,10 +136,8 @@ function generateFloor(diamondRift = false) {
   let keyCandidates = [], clusterSpots = [], shrineSpot = [17, 17];
 
   if (inDiamondRift) {
-    carveTunnel(CENTER, CENTER, 4, 10); carveTunnel(CENTER, CENTER, 16, 10);
-    carveTunnel(CENTER, CENTER, 10, 4); carveTunnel(CENTER, CENTER, 10, 16);
-    carveRoom(4, 10, 2, 2, 0); carveRoom(16, 10, 2, 2, 0);
-    carveRoom(10, 4, 2, 2, 0); carveRoom(10, 16, 2, 2, 0);
+    carveTunnel(CENTER, CENTER, 4, 10); carveTunnel(CENTER, CENTER, 16, 10); carveTunnel(CENTER, CENTER, 10, 4); carveTunnel(CENTER, CENTER, 10, 16);
+    carveRoom(4, 10, 2, 2, 0); carveRoom(16, 10, 2, 2, 0); carveRoom(10, 4, 2, 2, 0); carveRoom(10, 16, 2, 2, 0);
     clusterSpots = [[4,10,4,false],[16,10,4,false],[10,4,4,true],[10,16,4,true]];
   } else if (layoutId === 0) {
     carveTunnel(CENTER, CENTER, 10, 3); carveTunnel(CENTER, CENTER, 3, 10); carveTunnel(CENTER, CENTER, 17, 10); carveTunnel(CENTER, CENTER, 10, 17);
@@ -195,58 +147,42 @@ function generateFloor(diamondRift = false) {
     carveTunnel(16, 10, 16, 13); carveRoom(16, 16, 2, 2, 0); map[14][16] = 8;
     [[10, 3], [3, 10], [17, 10], [10, 17]].forEach(([x, y]) => carveRoom(x, y, 1, 1, 0));
     keyCandidates = [[3, 10], [17, 10], [10, 3], [4, 3], [16, 3]];
-    clusterSpots = [[4,4,6,false],[16,4,6,false],[4,16,6,true],[16,16,6,true],[10,17,3,false],[10,3,3,false]];
-    shrineSpot = [17, 17];
+    clusterSpots = [[4,4,6,false],[16,4,6,false],[4,16,6,true],[16,16,6,true],[10,17,3,false],[10,3,3,false]]; shrineSpot = [17, 17];
   } else if (layoutId === 1) {
     carveTunnel(CENTER, CENTER, 3, 10); carveTunnel(3, 10, 3, 3); carveTunnel(3, 3, 17, 3);
     carveTunnel(CENTER, CENTER, 17, 10); carveTunnel(17, 10, 17, 17); carveTunnel(17, 17, 3, 17);
     carveRoom(16, 4, 2, 2, 1); map[3][13] = 6; elev[3][13] = 0;
     carveRoom(4, 16, 2, 2, 0); map[17][7] = 8;
-    carveTunnel(10, 3, 10, 6); carveRoom(10, 6, 1, 1, 0);
-    carveTunnel(10, 17, 10, 14); carveRoom(10, 14, 1, 1, 0);
+    carveTunnel(10, 3, 10, 6); carveRoom(10, 6, 1, 1, 0); carveTunnel(10, 17, 10, 14); carveRoom(10, 14, 1, 1, 0);
     keyCandidates = [[3, 3], [10, 6], [17, 10], [10, 14]];
-    clusterSpots = [[16,4,7,true],[4,16,7,true],[3,4,5,false],[17,16,5,false],[10,6,3,false],[10,14,3,false]];
-    shrineSpot = [3, 17];
+    clusterSpots = [[16,4,7,true],[4,16,7,true],[3,4,5,false],[17,16,5,false],[10,6,3,false],[10,14,3,false]]; shrineSpot = [3, 17];
   } else if (layoutId === 2) {
     for (let x = 3; x <= 17; x++) { carve(x, 3, 0); carve(x, 17, 0); }
     for (let y = 3; y <= 17; y++) { carve(3, y, 0); carve(17, y, 0); }
     carveTunnel(CENTER, CENTER, 10, 3); carveTunnel(CENTER, CENTER, 10, 17);
-    carveRoom(4, 10, 1, 2, 1); map[7][3] = 7; elev[7][3] = 0;
-    carveRoom(16, 10, 1, 2, 1); map[13][17] = 7; elev[13][17] = 0;
-    carveRoom(4, 4, 1, 1, 0); map[3][5] = 8; map[5][3] = 5;
-    carveRoom(16, 16, 1, 1, 0); map[17][15] = 8; map[15][17] = 5;
+    carveRoom(4, 10, 1, 2, 1); map[7][3] = 7; elev[7][3] = 0; carveRoom(16, 10, 1, 2, 1); map[13][17] = 7; elev[13][17] = 0;
+    carveRoom(4, 4, 1, 1, 0); map[3][5] = 8; map[5][3] = 5; carveRoom(16, 16, 1, 1, 0); map[17][15] = 8; map[15][17] = 5;
     keyCandidates = [[10, 3], [10, 17], [17, 3], [3, 17]];
-    clusterSpots = [[4,10,6,false],[16,10,6,false],[4,4,5,true],[16,16,5,true],[17,3,4,false],[3,17,4,false]];
-    shrineSpot = [17, 3];
+    clusterSpots = [[4,10,6,false],[16,10,6,false],[4,4,5,true],[16,16,5,true],[17,3,4,false],[3,17,4,false]]; shrineSpot = [17, 3];
   } else if (layoutId === 3) {
     carveRoom(CENTER, 4, 6, 2, 1); carveRoom(CENTER, 16, 6, 2, 0);
-    carveTunnel(6, 10, 6, 7); map[7][6] = 6; elev[7][6] = 0;
-    carveTunnel(14, 10, 14, 7); map[7][14] = 7; elev[7][14] = 0;
-    carveTunnel(CENTER, CENTER, 6, 10); carveTunnel(CENTER, CENTER, 14, 10);
-    carveTunnel(CENTER, CENTER, CENTER, 14); map[13][CENTER] = 8;
-    carveTunnel(6, 10, 2, 10); carveRoom(2, 10, 1, 2, 0);
-    carveTunnel(14, 10, 18, 10); carveRoom(18, 10, 1, 2, 0);
+    carveTunnel(6, 10, 6, 7); map[7][6] = 6; elev[7][6] = 0; carveTunnel(14, 10, 14, 7); map[7][14] = 7; elev[7][14] = 0;
+    carveTunnel(CENTER, CENTER, 6, 10); carveTunnel(CENTER, CENTER, 14, 10); carveTunnel(CENTER, CENTER, CENTER, 14); map[13][CENTER] = 8;
+    carveTunnel(6, 10, 2, 10); carveRoom(2, 10, 1, 2, 0); carveTunnel(14, 10, 18, 10); carveRoom(18, 10, 1, 2, 0);
     keyCandidates = [[2, 10], [18, 10], [6, 4], [14, 4]];
-    clusterSpots = [[6,4,6,false],[14,4,6,false],[6,16,6,true],[14,16,6,true],[2,10,3,false],[18,10,3,false]];
-    shrineSpot = [16, 17];
+    clusterSpots = [[6,4,6,false],[14,4,6,false],[6,16,6,true],[14,16,6,true],[2,10,3,false],[18,10,3,false]]; shrineSpot = [16, 17];
   } else if (layoutId === 4) {
     [[4,4,1],[10,4,0],[16,4,1],[4,10,0],[16,10,0],[4,16,0],[10,16,0],[16,16,0]].forEach(([rx, ry, el]) => carveRoom(rx, ry, 2, 2, el));
     carveTunnel(CENTER, CENTER, 10, 4); carveTunnel(CENTER, CENTER, 10, 16); carveTunnel(CENTER, CENTER, 4, 10); carveTunnel(CENTER, CENTER, 16, 10);
-    carveTunnel(4, 10, 4, 7); map[7][4] = 6; elev[7][4] = 0;
-    carveTunnel(16, 10, 16, 7); map[7][16] = 7; elev[7][16] = 0;
-    carveTunnel(4, 10, 4, 14); map[13][4] = 8;
-    carveTunnel(16, 10, 16, 14); map[13][16] = 8;
+    carveTunnel(4, 10, 4, 7); map[7][4] = 6; elev[7][4] = 0; carveTunnel(16, 10, 16, 7); map[7][16] = 7; elev[7][16] = 0;
+    carveTunnel(4, 10, 4, 14); map[13][4] = 8; carveTunnel(16, 10, 16, 14); map[13][16] = 8;
     keyCandidates = [[10, 4], [10, 16], [4, 10], [16, 10]];
-    clusterSpots = [[4,4,5,false],[16,4,5,false],[4,16,6,true],[16,16,6,true],[10,4,4,false],[10,16,4,false]];
-    shrineSpot = [10, 17];
+    clusterSpots = [[4,4,5,false],[16,4,5,false],[4,16,6,true],[16,16,6,true],[10,4,4,false],[10,16,4,false]]; shrineSpot = [10, 17];
   } else {
     const dirs = [[0,-1],[0,1],[-1,0],[1,0]];
     for (let b = 0; b < 10; b++) {
       let cx = CENTER, cy = CENTER;
-      for (let step = 0; step < 9; step++) {
-        const [dx, dy] = dirs[Math.floor(Math.random() * 4)];
-        for (let k = 0; k < 2; k++) { cx = Math.max(2, Math.min(GRID - 3, cx + dx)); cy = Math.max(2, Math.min(GRID - 3, cy + dy)); carve(cx, cy, 0, 0); }
-      }
+      for (let step = 0; step < 9; step++) { const [dx, dy] = dirs[Math.floor(Math.random() * 4)]; for (let k = 0; k < 2; k++) { cx = Math.max(2, Math.min(GRID - 3, cx + dx)); cy = Math.max(2, Math.min(GRID - 3, cy + dy)); carve(cx, cy, 0, 0); } }
       carveRoom(cx, cy, 1, 1, 0); clusterSpots.push([cx, cy, 4, b % 3 === 0]); if (b < 4) keyCandidates.push([cx, cy]);
     }
     carveTunnel(CENTER, CENTER, CENTER, 5); carveRoom(CENTER, 3, 2, 1, 1); map[5][CENTER] = 6; elev[5][CENTER] = 0;
@@ -263,21 +199,16 @@ function generateFloor(diamondRift = false) {
   const mothMult = stats.motherlodeMult || 1;
   clusterSpots.forEach(([cx, cy, cnt, rich]) => {
     let placed = 0;
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        if (placed >= cnt) return;
-        const rx = cx + dx, ry = cy + dy;
-        if (map[ry]?.[rx] === 0 && Math.hypot(rx - CENTER, ry - CENTER) >= 3 && Math.random() < 0.72) {
-          const r = Math.random();
-          map[ry][rx] = r < (rich ? 0.35 : 0.14) * mothMult ? 3 : r < (rich ? 0.85 : 0.48) ? 2 : 1;
-          placed++;
-        }
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (placed >= cnt) return;
+      const rx = cx + dx, ry = cy + dy;
+      if (map[ry]?.[rx] === 0 && Math.hypot(rx - CENTER, ry - CENTER) >= 3 && Math.random() < 0.72) {
+        const r = Math.random(); map[ry][rx] = r < (rich ? 0.35 : 0.14) * mothMult ? 3 : r < (rich ? 0.85 : 0.48) ? 2 : 1; placed++;
       }
     }
   });
 
   if (!inDiamondRift && cur < MINES.length - 1 && !state.solvedPuzzles.includes(cur)) carve(shrineSpot[0], shrineSpot[1], 4, elev[shrineSpot[1]][shrineSpot[0]]);
-
   player = { x: CENTER, y: CENTER }; visElev = 0; hp = getStats(inDiamondRift).maxHp;
   digging = null; boss = null; stunUntil = 0; puzzleOpen = false; enemies.length = 0;
   view3d.clearBoss(); view3d.syncMap(map, elev, inDiamondRift ? DIAMOND_RIFT_MINE : MINES[state.currentMine]);
@@ -294,8 +225,7 @@ function launchUpkeep(targetMineIdx) {
 function handleFloorCleared(now) {
   if (inDiamondRift) {
     sfx.jackpot(); inDiamondRift = false; generateFloor(false); switchTab('mines');
-    alert(`💎 Diamond Rift Complete! You extracted ${riftDiaTotal} Diamonds! Next Rift opens in 13 hours.`);
-    return;
+    alert(`💎 Diamond Rift Complete! You extracted ${riftDiaTotal} Diamonds! Next Rift opens in 13 hours.`); return;
   }
   const cur = state.currentMine, fl = currentFloor(cur), maxF = MINES[cur].floors;
   if (fl < maxF) {
@@ -338,8 +268,7 @@ function dropShieldRocks(count) {
   for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].sort(() => Math.random() - 0.5)) {
     const rx = boss.x + dx, ry = boss.y + dy;
     if (rx >= 1 && rx < GRID - 1 && ry >= 1 && ry < GRID - 1 && Math.hypot(rx - player.x, ry - player.y) > 1 && map[ry][rx] === 0) {
-      map[ry][rx] = 1; view3d.addTileMesh(rx, ry, 1, elev[ry][rx]);
-      if (++placed >= count) break;
+      map[ry][rx] = 1; view3d.addTileMesh(rx, ry, 1, elev[ry][rx]); if (++placed >= count) break;
     }
   }
 }
@@ -348,10 +277,7 @@ function damagePlayer(amount, label) {
   const stats = getStats(inDiamondRift), finalDmg = Math.max(1, Math.round(amount * (1 - stats.armorPct)));
   hp = Math.max(0, hp - finalDmg); sfx.hurt(); shakeAmt = 7;
   addFloat(player.x, player.y, label.replace(`-${amount}`, `-${finalDmg}`), '#ef4444', 60);
-  if (hp <= 0) {
-    const lost = applyKnockoutPenalty(); generateFloor(false);
-    addFloat(player.x, player.y, lost ? 'KNOCKED OUT! Lost 15% bag gems' : 'VIP REVIVE! 0% gems lost!', lost ? '#ef4444' : '#00ff88', 90);
-  }
+  if (hp <= 0) { const lost = applyKnockoutPenalty(); generateFloor(false); addFloat(player.x, player.y, lost ? 'KNOCKED OUT! Lost 15% bag gems' : 'VIP REVIVE! 0% gems lost!', lost ? '#ef4444' : '#00ff88', 90); }
 }
 
 generateFloor(false);
@@ -364,11 +290,11 @@ function updateHud() {
   if (hudDia) hudDia.textContent = `💎${state.diamonds.toLocaleString()}`;
 
   let status;
-  if (activeTab === 'island') status = 'Tap anywhere on Sakura Isle or switch to Celestial Isle (💎)!';
-  else if (boss) status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Dodge red ring!)`;
+  if (activeTab === 'island') status = 'Tap Chloe\'s Pink Villa 💖 to talk & flirt, or switch to Celestial Isle (💎)!';
+  else if (boss) status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Defeat to rescue Friend #${cur + 1}!)`;
   else if (inDiamondRift) status = `💎 Diamond Rift · Rocks Left: ${countRocks()} · Extracted: +${riftDiaTotal}💎` + sonarArrow();
   else {
-    const shrineHint = cur < MINES.length - 1 ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Shrine') : 'Peak';
+    const shrineHint = cur < MINES.length - 1 ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Shrine') : 'Finale';
     status = `${floorTheme} · Ore: ${countRocks()} · 🔑${keysHeld} · ${shrineHint}` + sonarArrow();
   }
   boostBar.textContent = activeBoostText(status);
@@ -391,10 +317,7 @@ function addCard(title, sub, btnText, disabled, onClick, diaBtnCfg = null) {
   const info = document.createElement('div'); info.innerHTML = `<div><strong>${title}</strong></div><div class="sub">${sub}</div>`;
   const bWrap = document.createElement('div'); bWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;flex-shrink:0;';
   const btn = document.createElement('button'); btn.className = 'act-btn'; btn.textContent = btnText; btn.disabled = disabled; btn.addEventListener('click', onClick); bWrap.appendChild(btn);
-  if (diaBtnCfg) {
-    const db = document.createElement('button'); db.className = 'act-btn'; db.style.cssText = 'background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;padding:5px 8px;font-size:11px;';
-    db.textContent = `💎 ${diaBtnCfg.cost}`; db.disabled = diaBtnCfg.disabled; db.addEventListener('click', diaBtnCfg.onClick); bWrap.appendChild(db);
-  }
+  if (diaBtnCfg) { const db = document.createElement('button'); db.className = 'act-btn'; db.style.cssText = 'background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;padding:5px 8px;font-size:11px;'; db.textContent = `💎 ${diaBtnCfg.cost}`; db.disabled = diaBtnCfg.disabled; db.addEventListener('click', diaBtnCfg.onClick); bWrap.appendChild(db); }
   card.append(info, bWrap); panel.appendChild(card);
 }
 
@@ -402,18 +325,19 @@ function addSectionLabel(text) {
   const d = document.createElement('div'); d.style.cssText = 'font-size:12px;font-weight:800;color:#fbbf24;text-transform:uppercase;letter-spacing:0.6px;margin-top:6px;';
   d.textContent = text; panel.appendChild(d);
 }
-
 function fmtCooldown(ms) { return `${Math.floor(ms / 3600000)}h ${Math.floor((ms % 3600000) / 60000)}m`; }
 
 function renderPanel() {
   disposeIsland(); disposeCasino(); panel.innerHTML = ''; updateHud();
 
   if (activeTab === 'island') {
-    renderIslandView(panel, updateHud);
+    renderIslandView(panel, updateHud, () => switchTab('wall'));
+  } else if (activeTab === 'wall') {
+    renderTrophyWall(panel, updateHud);
   } else if (activeTab === 'bag') {
     const vipTag = state.perks.vip ? ' (2× VIP!)' : '';
     const totalGold = Object.keys(GEMS).reduce((s, q) => s + Math.floor(state.gems[q] / GEMS[q].rate), 0);
-    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold (includes Colony, Lab & Mythic bonuses!)', 'Sell', totalGold === 0, () => { if (sellAllGems() > 0) sfx.coin(); renderPanel(); });
+    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold (includes Colony, Lab, Mythic & Trophy bonuses!)', 'Sell', totalGold === 0, () => { if (sellAllGems() > 0) sfx.coin(); renderPanel(); });
     Object.entries(GEMS).forEach(([q, info]) => {
       const count = state.gems[q], units = Math.floor(count / info.rate);
       addCard(`${info.name} Gems: ${count.toLocaleString()}`, `${info.rate.toLocaleString()} = 1 Base Gold`, 'Sell', units === 0, () => { if (sellGem(q) > 0) sfx.coin(); renderPanel(); });
@@ -449,13 +373,13 @@ function renderPanel() {
         if (startDiamondMineRun()) { sfx.jackpot(); generateFloor(true); switchTab('mine'); addFloat(CENTER, CENTER, '💎 WELCOME TO THE DIAMOND RIFT!', '#38bdf8', 85, 1.5); }
       });
 
-    if (canPrestige()) addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +25% Gem, Gold & Colony boost', 'Prestige!', false, () => { if (confirm('Prestige resets mines for a permanent +25% boost (Islands, Mythic Wonders, Lab & Diamonds stay!). Continue?')) { doPrestige(); sfx.jackpot(); generateFloor(false); renderPanel(); } });
-    addSectionLabel('⛏️ Standard Mine Tiers');
+    if (canPrestige()) addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +25% Gem, Gold & Colony boost', 'Prestige!', false, () => { if (confirm('Prestige resets mines for a permanent +25% boost (Islands, Trophy Wall, Lab & Diamonds stay!). Continue?')) { doPrestige(); sfx.jackpot(); generateFloor(false); renderPanel(); } });
+    addSectionLabel('⛏️ 13 Mines (Rescue All 13 Missing Friends!)');
     const nextIdx = nextUnlockIndex();
     MINES.forEach((m, idx) => {
       const unlocked = state.unlockedMines.includes(idx), upkeepReq = needsUpkeep(idx), bossOk = state.clearedMines.includes(idx), puzOk = state.solvedPuzzles.includes(idx);
       const isCurrent = !inDiamondRift && state.currentMine === idx && !upkeepReq, isNext = idx === nextIdx, puzName = PUZZLE_NAMES[idx % PUZZLE_NAMES.length], fl = currentFloor(idx);
-      const sub = upkeepReq ? `🛠️ Upkeep Required: ${UPKEEP_TITLES[idx]}` : unlocked ? `Floor ${fl}/${m.floors} · Boss: ${bossOk ? '✓' : '✗'} · Shrine (${puzName}): ${puzOk ? '✓' : 'Find 🔮'}` : isNext ? `${m.floors} Floors · Beat previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : `${m.floors} Floors · Unlock previous mine first`;
+      const sub = upkeepReq ? `🛠️ Upkeep Required: ${UPKEEP_TITLES[idx % UPKEEP_TITLES.length]}` : unlocked ? `Floor ${fl}/${m.floors} · Boss: ${bossOk ? '✓' : '✗'} · Shrine (${puzName}): ${puzOk ? '✓' : 'Find 🔮'}` : isNext ? `${m.floors} Floors · Beat previous Boss + Shrine OR buy ${m.cost.toLocaleString()}g` : `${m.floors} Floors · Unlock previous mine first`;
       const label = upkeepReq ? '🛠️ Upkeep' : isCurrent ? 'Active' : unlocked ? 'Enter' : isNext ? `Buy ${m.cost.toLocaleString()}g` : 'Locked';
       const dCost = diamondCost(m.cost);
       const onSelect = (useDia) => {
@@ -464,7 +388,7 @@ function renderPanel() {
         if (res === 'selected') { sfx.coin(); generateFloor(false); switchTab('mine'); return; }
         renderPanel();
       };
-      addCard(m.name, sub, label, isCurrent || (!unlocked && (!isNext || state.gold < m.cost)), () => onSelect(false), (!unlocked && isNext) ? { cost: dCost, disabled: state.diamonds < dCost, onClick: () => onSelect(true) } : null);
+      addCard(`${idx + 1}. ${m.name}`, sub, label, isCurrent || (!unlocked && (!isNext || state.gold < m.cost)), () => onSelect(false), (!unlocked && isNext) ? { cost: dCost, disabled: state.diamonds < dCost, onClick: () => onSelect(true) } : null);
     });
   } else if (activeTab === 'casino') {
     renderCasino(panel, updateHud);
@@ -560,8 +484,12 @@ function loop(now) {
       if (boss.hp <= 0) {
         sfx.jackpot(); shakeAmt = 14; view3d.spawnParticles(boss.x, boss.y, '#fbbf24', 28, 0);
         const drop = rollGemDrop(3), res = clearCurrentMine(); hp = stats.maxHp; boss = null;
-        if (res.unlockedIdx != null) launchUpkeep(res.unlockedIdx);
-        else addFloat(CENTER, CENTER, `BOSS CLEARED! +${res.bonusGold}g +${res.diaBonus}💎 +${drop.qty} ${GEMS[drop.quality].name}`, '#00ff88', 95, 1.5);
+        const afterRescue = () => {
+          if (res.unlockedIdx != null) launchUpkeep(res.unlockedIdx);
+          else addFloat(CENTER, CENTER, `BOSS CLEARED! +${res.bonusGold}g +${res.diaBonus}💎 +${drop.qty} ${GEMS[drop.quality].name}`, '#00ff88', 95, 1.5);
+        };
+        if (res.newlyRescued) { puzzleOpen = true; resetJoy(); playRescueCutscene(res.rescuedMineIdx, () => { puzzleOpen = false; afterRescue(); }); }
+        else afterRescue();
       }
     } else if (frontTile === 8) {
       digging = null;
