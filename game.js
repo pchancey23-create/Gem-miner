@@ -3,13 +3,14 @@ import {
   getEquipLevels, activeMiner, isMinerUnlocked, selectMiner, rollGemDrop, clearCurrentMine, markPuzzleSolved,
   sellGem, sellAllGems, buyOrSelectMine, buyShopItem, activeBoostText, stealFromPlayer, applyKnockoutPenalty,
   canClaimDaily, claimDaily, claimBounty, canPrestige, doPrestige, saveState,
-  currentFloor, advanceFloor, needsUpkeep, completeUpkeep, diamondCost, hasResearch, buyResearch, getColonySummary
-} from './economy.js?v=12';
+  currentFloor, advanceFloor, needsUpkeep, completeUpkeep, diamondCost, hasResearch, buyResearch,
+  getColonySummary, recordVaultOpened
+} from './economy.js?v=13';
 import { Mine3DRenderer } from './render3d.js?v=1';
-import { renderIslandView, disposeIsland } from './island3d.js?v=1';
+import { renderIslandView, disposeIsland } from './island3d.js?v=2';
 import { PUZZLE_NAMES, openPuzzle } from './puzzles.js?v=1';
 import { UPKEEP_TITLES, openUpkeepActivity } from './upkeep.js?v=1';
-import { renderCasino, disposeCasino } from './casino.js?v=2';
+import { renderCasino, disposeCasino } from './casino.js?v=3';
 import { sfx, muted, toggleMute } from './sfx.js?v=1';
 
 const canvas = document.getElementById('game');
@@ -31,7 +32,7 @@ window.addEventListener('resize', () => view3d.resize());
 
 let map = [], elev = [], player = { x: CENTER, y: CENTER };
 let visX = CENTER, visY = CENTER, visElev = 0, shakeAmt = 0;
-let hp = getStats().maxHp, keysHeld = 0;
+let hp = getStats().maxHp, keysHeld = 0, floorTheme = '';
 let facing = 'down', stepPhase = 0;
 let heldDir = null, lastMove = 0, stunUntil = 0;
 let digging = null, boss = null, puzzleOpen = false;
@@ -73,84 +74,154 @@ function canStepElev(x1, y1, x2, y2) {
   return t1 === 6 || t1 === 7 || t2 === 6 || t2 === 7;
 }
 
+// 6 DIVERSIFIED PROCEDURAL MINE FLOOR ARCHETYPES — every mine & floor has a fresh layout!
 function generateFloor() {
   map = Array.from({ length: GRID }, () => Array(GRID).fill(5));
   elev = Array.from({ length: GRID }, () => Array(GRID).fill(0));
-  keysHeld = hasResearch('skeleton') ? 1 : 0;
+  const stats = getStats();
+  keysHeld = (hasResearch('skeleton') ? 1 : 0) + (stats.extraKeys || 0);
 
-  const carve = (x, y, val = 0) => {
-    if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) map[y][x] = val;
+  const carve = (x, y, val = 0, el = null) => {
+    if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) {
+      map[y][x] = val;
+      if (el !== null) elev[y][x] = el;
+    }
   };
   const carveRoom = (cx, cy, rx, ry, el = 0) => {
     for (let y = cy - ry; y <= cy + ry; y++) {
       for (let x = cx - rx; x <= cx + rx; x++) {
         if (x >= 1 && x < GRID - 1 && y >= 1 && y < GRID - 1) {
-          map[y][x] = 0;
-          elev[y][x] = el;
+          map[y][x] = 0; elev[y][x] = el;
         }
       }
     }
   };
-  const carveTunnel = (x1, y1, x2, y2) => {
+  const carveTunnel = (x1, y1, x2, y2, el = 0) => {
     let cx = x1, cy = y1;
-    while (cx !== x2) { carve(cx, cy, 0); cx += Math.sign(x2 - cx); }
-    while (cy !== y2) { carve(cx, cy, 0); cy += Math.sign(y2 - cy); }
-    carve(x2, y2, 0);
+    while (cx !== x2) { carve(cx, cy, 0, el); cx += Math.sign(x2 - cx); }
+    while (cy !== y2) { carve(cx, cy, 0, el); cy += Math.sign(y2 - cy); }
+    carve(x2, y2, 0, el);
   };
+
+  const cur = state.currentMine;
+  const fl = currentFloor(cur);
+  const layoutId = (cur * 5 + fl * 3 + Math.floor(Math.random() * 6)) % 6;
+  const themes = ['Crossroads Terraces', 'Serpent Caverns', 'Twin-Ring Spiral', 'Fractured Canyon', 'Honeycomb Chambers', 'Deep Labyrinth'];
+  floorTheme = themes[layoutId];
 
   carveRoom(CENTER, CENTER, 2, 2, 0);
 
-  carveTunnel(CENTER, CENTER, 10, 3);
-  carveTunnel(CENTER, CENTER, 3, 10);
-  carveTunnel(CENTER, CENTER, 17, 10);
-  carveTunnel(CENTER, CENTER, 10, 17);
+  let keyCandidates = [];
+  let clusterSpots = [];
+  let shrineSpot = [17, 17];
 
-  carveTunnel(4, 10, 4, 7);
-  carveRoom(4, 4, 2, 2, 1);
-  map[6][4] = 6; elev[6][4] = 0;
+  if (layoutId === 0) {
+    carveTunnel(CENTER, CENTER, 10, 3); carveTunnel(CENTER, CENTER, 3, 10);
+    carveTunnel(CENTER, CENTER, 17, 10); carveTunnel(CENTER, CENTER, 10, 17);
+    carveTunnel(4, 10, 4, 7); carveRoom(4, 4, 2, 2, 1); map[6][4] = 6; elev[6][4] = 0;
+    carveTunnel(16, 10, 16, 7); carveRoom(16, 4, 2, 2, 1); map[6][16] = 7; elev[6][16] = 0;
+    carveTunnel(4, 10, 4, 13); carveRoom(4, 16, 2, 2, 0); map[14][4] = 8;
+    carveTunnel(16, 10, 16, 13); carveRoom(16, 16, 2, 2, 0); map[14][16] = 8;
+    [[10, 3], [3, 10], [17, 10], [10, 17]].forEach(([x, y]) => carveRoom(x, y, 1, 1, 0));
+    keyCandidates = [[3, 10], [17, 10], [10, 3], [4, 3], [16, 3]];
+    clusterSpots = [[4,4,6,false],[16,4,6,false],[4,16,6,true],[16,16,6,true],[10,17,3,false],[10,3,3,false]];
+    shrineSpot = [17, 17];
+  } else if (layoutId === 1) {
+    carveTunnel(CENTER, CENTER, 3, 10); carveTunnel(3, 10, 3, 3); carveTunnel(3, 3, 17, 3);
+    carveTunnel(CENTER, CENTER, 17, 10); carveTunnel(17, 10, 17, 17); carveTunnel(17, 17, 3, 17);
+    carveRoom(16, 4, 2, 2, 1); map[3][13] = 6; elev[3][13] = 0;
+    carveRoom(4, 16, 2, 2, 0); map[17][7] = 8;
+    carveTunnel(10, 3, 10, 6); carveRoom(10, 6, 1, 1, 0);
+    carveTunnel(10, 17, 10, 14); carveRoom(10, 14, 1, 1, 0);
+    keyCandidates = [[3, 3], [10, 6], [17, 10], [10, 14]];
+    clusterSpots = [[16,4,7,true],[4,16,7,true],[3,4,5,false],[17,16,5,false],[10,6,3,false],[10,14,3,false]];
+    shrineSpot = [3, 17];
+  } else if (layoutId === 2) {
+    for (let x = 3; x <= 17; x++) { carve(x, 3, 0); carve(x, 17, 0); }
+    for (let y = 3; y <= 17; y++) { carve(3, y, 0); carve(17, y, 0); }
+    carveTunnel(CENTER, CENTER, 10, 3); carveTunnel(CENTER, CENTER, 10, 17);
+    carveRoom(4, 10, 1, 2, 1); map[7][3] = 7; elev[7][3] = 0;
+    carveRoom(16, 10, 1, 2, 1); map[13][17] = 7; elev[13][17] = 0;
+    carveRoom(4, 4, 1, 1, 0); map[3][5] = 8; map[5][3] = 5;
+    carveRoom(16, 16, 1, 1, 0); map[17][15] = 8; map[15][17] = 5;
+    keyCandidates = [[10, 3], [10, 17], [17, 3], [3, 17]];
+    clusterSpots = [[4,10,6,false],[16,10,6,false],[4,4,5,true],[16,16,5,true],[17,3,4,false],[3,17,4,false]];
+    shrineSpot = [17, 3];
+  } else if (layoutId === 3) {
+    carveRoom(CENTER, 4, 6, 2, 1);
+    carveRoom(CENTER, 16, 6, 2, 0);
+    carveTunnel(6, 10, 6, 7); map[7][6] = 6; elev[7][6] = 0;
+    carveTunnel(14, 10, 14, 7); map[7][14] = 7; elev[7][14] = 0;
+    carveTunnel(CENTER, CENTER, 6, 10); carveTunnel(CENTER, CENTER, 14, 10);
+    carveTunnel(CENTER, CENTER, CENTER, 14); map[13][CENTER] = 8;
+    carveTunnel(6, 10, 2, 10); carveRoom(2, 10, 1, 2, 0);
+    carveTunnel(14, 10, 18, 10); carveRoom(18, 10, 1, 2, 0);
+    keyCandidates = [[2, 10], [18, 10], [6, 4], [14, 4]];
+    clusterSpots = [[6,4,6,false],[14,4,6,false],[6,16,6,true],[14,16,6,true],[2,10,3,false],[18,10,3,false]];
+    shrineSpot = [16, 17];
+  } else if (layoutId === 4) {
+    const rooms = [[4,4,1],[10,4,0],[16,4,1],[4,10,0],[16,10,0],[4,16,0],[10,16,0],[16,16,0]];
+    rooms.forEach(([rx, ry, el]) => carveRoom(rx, ry, 2, 2, el));
+    carveTunnel(CENTER, CENTER, 10, 4); carveTunnel(CENTER, CENTER, 10, 16);
+    carveTunnel(CENTER, CENTER, 4, 10); carveTunnel(CENTER, CENTER, 16, 10);
+    carveTunnel(4, 10, 4, 7); map[7][4] = 6; elev[7][4] = 0;
+    carveTunnel(16, 10, 16, 7); map[7][16] = 7; elev[7][16] = 0;
+    carveTunnel(4, 10, 4, 14); map[13][4] = 8;
+    carveTunnel(16, 10, 16, 14); map[13][16] = 8;
+    keyCandidates = [[10, 4], [10, 16], [4, 10], [16, 10]];
+    clusterSpots = [[4,4,5,false],[16,4,5,false],[4,16,6,true],[16,16,6,true],[10,4,4,false],[10,16,4,false]];
+    shrineSpot = [10, 17];
+  } else {
+    const dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+    for (let b = 0; b < 10; b++) {
+      let cx = CENTER, cy = CENTER;
+      for (let step = 0; step < 9; step++) {
+        const [dx, dy] = dirs[Math.floor(Math.random() * 4)];
+        for (let k = 0; k < 2; k++) {
+          cx = Math.max(2, Math.min(GRID - 3, cx + dx));
+          cy = Math.max(2, Math.min(GRID - 3, cy + dy));
+          carve(cx, cy, 0, 0);
+        }
+      }
+      carveRoom(cx, cy, 1, 1, 0);
+      clusterSpots.push([cx, cy, 4, b % 3 === 0]);
+      if (b < 4) keyCandidates.push([cx, cy]);
+    }
+    carveTunnel(CENTER, CENTER, CENTER, 5);
+    carveRoom(CENTER, 3, 2, 1, 1); map[5][CENTER] = 6; elev[5][CENTER] = 0;
+    carveTunnel(CENTER, CENTER, CENTER, 15);
+    carveRoom(CENTER, 17, 2, 1, 0); map[15][CENTER] = 8;
+    clusterSpots.push([CENTER, 3, 5, false], [CENTER, 17, 6, true]);
+    shrineSpot = [CENTER, 17];
+  }
 
-  carveTunnel(16, 10, 16, 7);
-  carveRoom(16, 4, 2, 2, 1);
-  map[6][16] = 7; elev[6][16] = 0;
+  keyCandidates = keyCandidates.filter(([x, y]) => map[y]?.[x] === 0 && Math.hypot(x - CENTER, y - CENTER) >= 3);
+  keyCandidates.sort(() => Math.random() - 0.5);
+  for (let i = 0; i < Math.min(2, keyCandidates.length); i++) {
+    map[keyCandidates[i][1]][keyCandidates[i][0]] = 9;
+  }
 
-  carveTunnel(4, 10, 4, 13);
-  carveRoom(4, 16, 2, 2, 0);
-  map[14][4] = 8;
-
-  carveTunnel(16, 10, 16, 13);
-  carveRoom(16, 16, 2, 2, 0);
-  map[14][16] = 8;
-
-  [[10, 3], [3, 10], [17, 10], [10, 17]].forEach(([x, y]) => carveRoom(x, y, 1, 1, 0));
-
-  const keySpots = [[3, 10], [17, 10], [10, 3], [4, 3], [16, 3]].sort(() => Math.random() - 0.5);
-  map[keySpots[0][1]][keySpots[0][0]] = 9;
-  map[keySpots[1][1]][keySpots[1][0]] = 9;
-
+  const mothMult = stats.motherlodeMult || 1;
   const placeCluster = (cx, cy, count, rich = false) => {
     let placed = 0;
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
         if (placed >= count) return;
         const rx = cx + dx, ry = cy + dy;
-        if (map[ry]?.[rx] === 0 && Math.hypot(rx - CENTER, ry - CENTER) >= 3 && Math.random() < 0.65) {
+        if (map[ry]?.[rx] === 0 && Math.hypot(rx - CENTER, ry - CENTER) >= 3 && Math.random() < 0.72) {
           const r = Math.random();
-          map[ry][rx] = rich ? (r < 0.35 ? 3 : 2) : (r < 0.14 ? 3 : r < 0.45 ? 2 : 1);
+          const mChance = (rich ? 0.35 : 0.14) * mothMult;
+          map[ry][rx] = r < mChance ? 3 : r < (rich ? 0.85 : 0.48) ? 2 : 1;
           placed++;
         }
       }
     }
   };
-  placeCluster(4, 4, 6, false);
-  placeCluster(16, 4, 6, false);
-  placeCluster(4, 16, 6, true);
-  placeCluster(16, 16, 6, true);
-  placeCluster(10, 17, 3, false);
-  placeCluster(10, 3, 2, false);
+  clusterSpots.forEach(([cx, cy, cnt, rich]) => placeCluster(cx, cy, cnt, rich));
 
-  const cur = state.currentMine;
   if (cur < MINES.length - 1 && !state.solvedPuzzles.includes(cur)) {
-    map[17][17] = 4;
+    const [sx, sy] = shrineSpot;
+    carve(sx, sy, 4, elev[sy][sx]);
   }
 
   player = { x: CENTER, y: CENTER };
@@ -193,7 +264,7 @@ function handleFloorCleared(now) {
     sfx.shrine();
     shakeAmt = 8;
     generateFloor();
-    addFloat(CENTER, CENTER, `FLOOR ${res.floor}/${res.maxFloors}! +${res.bonusGold}g`, '#38bdf8', 85, 1.5);
+    addFloat(CENTER, CENTER, `FLOOR ${res.floor}/${res.maxFloors}: ${floorTheme}! +${res.bonusGold}g`, '#38bdf8', 90, 1.5);
   } else {
     spawnBoss(now);
   }
@@ -295,14 +366,14 @@ function updateHud() {
   const maxHp = getStats().maxHp;
   const cur = state.currentMine;
   const fl = currentFloor(cur), maxF = MINES[cur].floors;
-  hudMine.textContent = activeTab === 'island' ? '🌸 Anime Island' : `${MINES[cur].name} · F${fl}/${maxF}`;
+  hudMine.textContent = activeTab === 'island' ? '🌸 3D Islands' : `${MINES[cur].name} · F${fl}/${maxF}`;
   hudHp.textContent = `HP ${Math.ceil(hp)}/${maxHp}`;
   hudGold.textContent = `${state.gold.toLocaleString()}g`;
   if (hudDia) hudDia.textContent = `💎${state.diamonds.toLocaleString()}`;
 
   let status;
   if (activeTab === 'island') {
-    status = 'Build Colony structures to upgrade Pickaxe, Boots, Helmet, Skins & Lab!';
+    status = 'Switch between Sakura Colony & Celestial Mythic Isle (💎) at top-left!';
   } else if (boss) {
     status = `⚠️ BOSS HP: ${Math.ceil((boss.hp / boss.maxHp) * 100)}% (Return to Center & dodge red ring!)`;
   } else {
@@ -310,10 +381,9 @@ function updateHud() {
       ? (state.solvedPuzzles.includes(cur) ? 'Shrine ✓' : '🔮 Shrine')
       : 'Peak';
     const keyTag = `🔑${keysHeld}`;
-    const floorTag = fl < maxF ? `F${fl}/${maxF}` : `FINAL F${fl}/${maxF}`;
     status = (enemies.length > 0
-      ? `⚔️${enemies.length} · ${floorTag} · Ore: ${countRocks()} · ${keyTag} · ${shrineHint}`
-      : `${floorTag} · Ore: ${countRocks()} · ${keyTag} · ${shrineHint}`) + sonarArrow();
+      ? `⚔️${enemies.length} · ${floorTheme} · Ore: ${countRocks()} · ${keyTag} · ${shrineHint}`
+      : `${floorTheme} · Ore: ${countRocks()} · ${keyTag} · ${shrineHint}`) + sonarArrow();
   }
   boostBar.textContent = activeBoostText(status);
 }
@@ -405,7 +475,7 @@ function renderPanel() {
   } else if (activeTab === 'bag') {
     const vipTag = state.perks.vip ? ' (2× VIP!)' : '';
     const totalGold = Object.keys(GEMS).reduce((s, q) => s + Math.floor(state.gems[q] / GEMS[q].rate), 0);
-    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold (includes Colony & Lab bonuses!)', 'Sell', totalGold === 0, () => {
+    addCard(`Sell All Gems${vipTag}`, 'Convert all eligible gems into Gold (includes Colony, Lab & Mythic bonuses!)', 'Sell', totalGold === 0, () => {
       if (sellAllGems() > 0) sfx.coin();
       renderPanel();
     });
@@ -444,7 +514,7 @@ function renderPanel() {
     });
 
     addSectionLabel(`⛏️ Colony-Driven Gear (Pick Lv${eq.pick} · Boots Lv${eq.boots} · Light Lv${eq.helmet})`);
-    addCard('How Gear Upgrades Work', 'Upgrade Blacksmith Forge (Pickaxe), Lumber Mill (Boots) & Lighthouse (Helmet) on your 3D Island!', 'Island', false, () => switchTab('island'));
+    addCard('How Gear Upgrades Work', 'Upgrade Blacksmith Forge (Pickaxe), Lumber Mill (Boots) & Lighthouse (Helmet) on Sakura Island!', 'Island', false, () => switchTab('island'));
 
     addSectionLabel('🧑🏽‍🚀 Unlocked Miner Skins (From Colony Buildings)');
     MINERS.forEach((m, idx) => {
@@ -469,7 +539,7 @@ function renderPanel() {
   } else if (activeTab === 'mines') {
     if (canPrestige()) {
       addCard(`✨ Prestige (Current: P${state.prestige})`, 'Reset mines for permanent +25% Gem, Gold & Colony boost', 'Prestige!', false, () => {
-        if (confirm('Prestige resets mines for a permanent +25% boost (your Colony Island, Lab Research & Diamonds stay!). Continue?')) {
+        if (confirm('Prestige resets mines for a permanent +25% boost (your Islands, Mythic Wonders, Lab Research & Diamonds stay!). Continue?')) {
           doPrestige(); sfx.jackpot(); generateFloor(); renderPanel();
         }
       });
@@ -545,7 +615,6 @@ function loop(now) {
   const livePlay = !puzzleOpen;
   let digPct = 0;
 
-  // Passive HP Regen from Colony Clinic!
   if (livePlay && stats.regenPerSec > 0 && hp < stats.maxHp) {
     hp = Math.min(stats.maxHp, hp + stats.regenPerSec * dt);
   }
@@ -665,6 +734,7 @@ function loop(now) {
           keysHeld--;
           map[ty][tx] = 0;
           view3d.removeTile(tx, ty);
+          recordVaultOpened();
           sfx.jackpot();
           shakeAmt = 7;
           view3d.spawnParticles(tx, ty, '#fde047', 22, elev[ty][tx]);
