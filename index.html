@@ -3,113 +3,62 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0e17" />
-  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b101d" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" />
   <title>Gem Miner 3D Colony</title>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-    }
-  }
-  </script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #0b0e17; color: #f8fafc;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b101d; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
     #app { display: flex; flex-direction: column; width: 100%; height: 100dvh; }
-    #hud {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 8px 10px; background: #111827; border-bottom: 1px solid #1f2937;
-      font-size: 13px; font-weight: 800; z-index: 20;
-    }
-    #mine-label { color: #38bdf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
-    #hp-label { color: #f87171; white-space: nowrap; }
+    #hud { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; background: #0f172a; border-bottom: 1px solid #1e293b; font-size: 13px; font-weight: 800; }
+    #mine-label { color: #38bdf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #hp-label { color: #fb7185; white-space: nowrap; }
     #gold-label { color: #fde047; white-space: nowrap; }
     #dia-label { color: #38bdf8; white-space: nowrap; }
-    #mute-btn {
-      background: #1f2937; border: 1px solid #374151; color: #fff;
-      border-radius: 8px; padding: 3px 7px; font-size: 14px;
-    }
-    #boost-bar {
-      background: #0f172a; color: #94a3b8; font-size: 11px; font-weight: 700;
-      padding: 4px 10px; border-bottom: 1px solid #1e293b;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    #stage { position: relative; flex: 1; overflow: hidden; background: #050811; touch-action: none; }
+    #mute-btn { background: #1e293b; border: 1px solid #334155; color: #f8fafc; border-radius: 8px; padding: 4px 8px; font-size: 13px; }
+    #boost-bar { background: #131b2e; border-bottom: 1px solid #1e293b; padding: 4px 10px; font-size: 11px; font-weight: 700; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #stage { position: relative; flex: 1; overflow: hidden; background: #0b101d; }
     #game, #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     #fx { pointer-events: none; }
-    #joy-base {
-      position: absolute; left: 20px; top: 20px; width: 108px; height: 108px; border-radius: 50%;
-      background: rgba(15, 23, 42, 0.45); border: 2px solid rgba(56, 189, 248, 0.7);
-      display: flex; align-items: center; justify-content: center;
-      pointer-events: none; opacity: 0; transition: opacity 0.12s; z-index: 6;
-    }
-    #joy-knob {
-      width: 44px; height: 44px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7);
-      border: 2px solid #e0f2fe; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-    }
-    #new-floor {
-      position: absolute; right: 14px; bottom: 14px; z-index: 7;
-      padding: 10px 14px; border-radius: 12px;
-      border: 1px solid #38bdf8; background: rgba(15, 23, 42, 0.84);
-      color: #e0f2fe; font-weight: 800; font-size: 12px;
-    }
-    #panel {
-      position: absolute; inset: 0; z-index: 10; display: none;
-      flex-direction: column; gap: 8px; padding: 10px;
-      background: #0b0e17; overflow-y: auto;
-    }
-    .card {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: #131b2e; border: 1px solid #24324d; border-radius: 12px;
-      padding: 10px 12px;
-    }
+    #joy-base { position: absolute; width: 108px; height: 108px; border-radius: 50%; background: rgba(56, 189, 248, 0.16); border: 2px solid rgba(56, 189, 248, 0.55); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; z-index: 12; transition: opacity 0.12s; }
+    #joy-knob { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7); border: 2px solid #e0f2fe; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+    #new-floor { position: absolute; top: 10px; right: 10px; z-index: 10; background: rgba(15, 23, 42, 0.85); border: 1px solid #38bdf8; color: #e0f2fe; border-radius: 9px; padding: 6px 10px; font-size: 11px; font-weight: 800; }
+    #panel { position: absolute; inset: 0; z-index: 20; display: none; flex-direction: column; gap: 8px; padding: 10px; overflow-y: auto; background: #0b101d; }
+    .card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #131b2e; border: 1px solid #24324d; border-radius: 12px; padding: 10px 12px; }
     .sub { font-size: 11px; color: #94a3b8; margin-top: 2px; line-height: 1.35; }
-    .act-btn {
-      background: linear-gradient(180deg, #fbbf24, #d97706); color: #1c1003;
-      border: none; border-radius: 9px; padding: 8px 12px;
-      font-weight: 900; font-size: 12px; white-space: nowrap;
-    }
-    .act-btn:disabled { opacity: 0.4; filter: grayscale(0.6); }
-    #tabs {
-      display: grid; grid-template-columns: repeat(7, 1fr);
-      background: #111827; border-top: 1px solid #1f2937;
-      padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); z-index: 20;
-    }
-    .tab {
-      background: none; border: none; color: #94a3b8;
-      display: flex; flex-direction: column; align-items: center; gap: 2px;
-      font-size: 10px; font-weight: 800; padding: 5px 2px; border-radius: 8px;
-    }
-    .tab span { font-size: 16px; line-height: 1; }
-    .tab.active { color: #fde047; background: rgba(251, 191, 36, 0.14); }
+    .act-btn { background: linear-gradient(180deg, #fde047, #f59e0b); color: #1c1003; border: none; border-radius: 9px; padding: 8px 12px; font-size: 12px; font-weight: 900; cursor: pointer; white-space: nowrap; }
+    .act-btn:disabled { opacity: 0.4; cursor: default; }
+    #tabs { display: grid; grid-template-columns: repeat(8, 1fr); background: #0f172a; border-top: 1px solid #1e293b; padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); }
+    .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: transparent; border: none; border-radius: 8px; padding: 5px 1px; color: #94a3b8; font-size: 9px; font-weight: 800; }
+    .tab span { font-size: 15px; line-height: 1; }
+    .tab.active { background: #1e293b; color: #fde047; }
   </style>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
 </head>
 <body>
   <div id="app">
-    <header id="hud">
-      <span id="mine-label">🌸 3D Islands</span>
-      <span id="hp-label">HP 50/50</span>
-      <span id="gold-label">0g</span>
-      <span id="dia-label">💎0</span>
-      <button id="mute-btn" aria-label="Toggle sound">🔊</button>
-    </header>
-    <div id="boost-bar">Loading colony...</div>
-    <main id="stage">
+    <div id="hud">
+      <div id="mine-label">🌸 3D Islands</div>
+      <div id="hp-label">HP 50/50</div>
+      <div id="gold-label">0g</div>
+      <div id="dia-label">💎0</div>
+      <button id="mute-btn">🔊</button>
+    </div>
+    <div id="boost-bar">Loading...</div>
+    <div id="stage">
       <canvas id="game"></canvas>
       <canvas id="fx"></canvas>
       <div id="joy-base"><div id="joy-knob"></div></div>
-      <button id="new-floor">🔄 New Floor</button>
-      <section id="panel"></section>
-    </main>
+      <button id="new-floor">New Floor</button>
+      <div id="panel"></div>
+    </div>
     <nav id="tabs">
       <button class="tab active" data-tab="island"><span>🏝️</span>Island</button>
       <button class="tab" data-tab="mine"><span>⛏️</span>Mine</button>
+      <button class="tab" data-tab="wall"><span>🎀</span>Wall</button>
       <button class="tab" data-tab="bag"><span>💎</span>Bag</button>
       <button class="tab" data-tab="lab"><span>🔬</span>Lab</button>
       <button class="tab" data-tab="mines"><span>🗺️</span>Mines</button>
@@ -118,8 +67,7 @@
     </nav>
   </div>
   <script type="module">
-    import('./game.js?v=24');
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    import('./game.js?v=25');
   </script>
 </body>
 </html>
