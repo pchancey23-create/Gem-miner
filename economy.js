@@ -33,60 +33,60 @@ export const DIAMOND_RIFT_MINE = {
 
 export const MINERS = [
   { name: 'Rookie Prospector',  req: null,                       spd: 1.0,  gems: 1.0,  hp: 0,   vis: 0,   suit: '#2563eb', sleeve: '#dc2626', hat: '#facc15', aura: null },
-  { name: 'Ironclad Excavator', req: { id: 'forge', lvl: 1 },    spd: 1.25, gems: 1.2,  hp: 25,  vis: 0.3, suit: '#64748b', sleeve: '#334155', hat: '#ff7b00', aura: null },
-  { name: 'Emerald Ranger',     req: { id: 'lumber', lvl: 2 },   spd: 1.5,  gems: 1.45, hp: 55,  vis: 0.7, suit: '#059669', sleeve: '#047857', hat: '#00ff9d', aura: 'rgba(0,255,157,0.32)' },
-  { name: 'Crimson Exo-Miner',  req: { id: 'forge', lvl: 4 },    spd: 1.85, gems: 1.8,  hp: 95,  vis: 1.1, suit: '#e11d48', sleeve: '#18181b', hat: '#ff2e63', aura: 'rgba(255,46,99,0.35)' },
-  { name: 'Diamond Cyborg',     req: { id: 'refinery', lvl: 3 }, spd: 2.3,  gems: 2.25, hp: 150, vis: 1.6, suit: '#0284c7', sleeve: '#0f172a', hat: '#00e5ff', aura: 'rgba(0,229,255,0.38)' },
-  { name: 'Uranium Titan',      req: { id: 'spaceport', lvl: 2 },spd: 2.9,  gems: 2.85, hp: 220, vis: 2.1, suit: '#3f6212', sleeve: '#111827', hat: '#a3ff00', aura: 'rgba(163,255,0,0.42)' },
-  { name: 'Golden Shogun',      req: { id: 'citadel', lvl: 1 },  spd: 3.5,  gems: 3.5,  hp: 320, vis: 2.8, suit: '#b45309', sleeve: '#1e1b4b', hat: '#fde047', aura: 'rgba(253,224,71,0.48)' }
+  { name: 'Ironclad Excavator', req: { id: 'forge', lvl: 1 },    spd: 1.2,  gems: 1.16, hp: 20,  vis: 0.25, suit: '#64748b', sleeve: '#334155', hat: '#ff7b00', aura: null },
+  { name: 'Emerald Ranger',     req: { id: 'lumber', lvl: 2 },   spd: 1.4,  gems: 1.36, hp: 44,  vis: 0.56, suit: '#059669', sleeve: '#047857', hat: '#00ff9d', aura: 'rgba(0,255,157,0.32)' },
+  { name: 'Crimson Exo-Miner',  req: { id: 'forge', lvl: 4 },    spd: 1.68, gems: 1.64, hp: 76,  vis: 0.88, suit: '#e11d48', sleeve: '#18181b', hat: '#ff2e63', aura: 'rgba(255,46,99,0.35)' },
+  { name: 'Diamond Cyborg',     req: { id: 'refinery', lvl: 3 }, spd: 2.04, gems: 2.0,  hp: 120, vis: 1.28, suit: '#0284c7', sleeve: '#0f172a', hat: '#00e5ff', aura: 'rgba(0,229,255,0.38)' },
+  { name: 'Uranium Titan',      req: { id: 'spaceport', lvl: 2 },spd: 2.52, gems: 2.48, hp: 176, vis: 1.68, suit: '#3f6212', sleeve: '#111827', hat: '#a3ff00', aura: 'rgba(163,255,0,0.42)' },
+  { name: 'Golden Shogun',      req: { id: 'citadel', lvl: 1 },  spd: 3.0,  gems: 3.0,  hp: 256, vis: 2.24, suit: '#b45309', sleeve: '#1e1b4b', hat: '#fde047', aura: 'rgba(253,224,71,0.48)' }
 ];
 
 export const COLONY_BUILDINGS = [
-  { id: 'camp',       name: 'Campfire & Tents',   cat: 'Housing',   cost: 2000,   pos: [-3.8, -1.8], gpm: 4,   pop: 6,  spd: 0,    sell: 0,    hp: 10, gem: 0,    perk: '+10 Max HP/lv · Starter Colony', desc: 'Warm starter camp for your first colonists' },
-  { id: 'lumber',     name: 'Lumber Mill',        cat: 'Industry',  cost: 2400,   pos: [-5.4,  1.2], gpm: 5,   pop: 5,  spd: 0.06, sell: 0,    hp: 10, gem: 0,    perk: '+1 Boots Lv/lv · Lv2 Emerald Skin', desc: 'Upgrades Boots speed & unlocks Emerald Ranger at Lv 2' },
-  { id: 'water',      name: 'Water Tower & Well', cat: 'Amenity',   cost: 3000,   pos: [-1.8, -4.4], gpm: 4,   pop: 12, spd: 0,    sell: 0,    hp: 20, gem: 0,    perk: '+20 Max HP/lv · Fresh Water', desc: 'Vital hydration for deeper mine expeditions' },
-  { id: 'cottages',   name: 'Miner Cottages',     cat: 'Housing',   cost: 3600,   pos: [-4.6, -4.2], gpm: 8,   pop: 18, spd: 0,    sell: 0,    hp: 5,  gem: 0.04, perk: '+4% Gem Drops/lv · +18 Pop', desc: 'Cozy village homes that boost gem hauling' },
-  { id: 'academy',    name: 'Colony Research Lab',cat: 'Science',   cost: 4000,   pos: [ 0.2, -6.2], gpm: 10,  pop: 14, spd: 0.06, sell: 0,    hp: 0,  gem: 0.06, perk: 'Unlocks Lab Tech Tiers (Lv 1–5)!', desc: 'Unlocks powerful Research Techs in the 🔬 Lab tab' },
-  { id: 'store',      name: 'General Store',      cat: 'Commerce',  cost: 4400,   pos: [-2.2,  3.2], gpm: 10,  pop: 8,  spd: 0,    sell: 0.08, hp: 0,  gem: 0,    perk: '+8% Gem Sell Gold/lv', desc: 'Trade hub boosting all gem payouts' },
-  { id: 'forge',      name: 'Blacksmith Forge',   cat: 'Industry',  cost: 5200,   pos: [ 2.6, -2.2], gpm: 9,   pop: 8,  spd: 0.10, sell: 0,    hp: 15, gem: 0,    perk: '+1 Pick Lv/lv · Lv1/4 Miner Skins', desc: 'Upgrades Pickaxe & unlocks Ironclad (Lv1) & Crimson Exo (Lv4)' },
-  { id: 'farm',       name: 'Hydroponic Farm',    cat: 'Amenity',   cost: 6000,   pos: [-6.4, -1.6], gpm: 11,  pop: 24, spd: 0,    sell: 0,    hp: 25, gem: 0,    perk: '+25 Max HP/lv · +24 Pop', desc: 'Glass greenhouse supplying hearty colony rations' },
-  { id: 'wind',       name: 'Wind Turbine Array', cat: 'Power',     cost: 7000,   pos: [ 5.8, -4.5], gpm: 14,  pop: 5,  spd: 0.10, sell: 0,    hp: 0,  gem: 0,    perk: '+10% Mine & Drill Speed/lv', desc: 'Clean wind power accelerating mining gear' },
-  { id: 'lighthouse', name: 'Harbor Lighthouse',  cat: 'Amenity',   cost: 8400,   pos: [ 7.6,  5.2], gpm: 16,  pop: 10, spd: 0,    sell: 0.08, hp: 10, gem: 0,    perk: '+1 Helmet Light Lv/lv · +8% Sell', desc: 'Upgrades 3D Headlamp visibility & harbor trade' },
-  { id: 'clinic',     name: 'Colony Clinic',      cat: 'Amenity',   cost: 10000,  pos: [ 1.2,  4.4], gpm: 12,  pop: 20, spd: 0,    sell: 0,    hp: 35, gem: 0,    perk: '+2 HP/sec Mine Regen per lv!', desc: 'Heals your miner continuously underground' },
-  { id: 'saloon',     name: 'Tavern & Izakaya',   cat: 'Leisure',   cost: 12000,  pos: [-0.8,  5.8], gpm: 22,  pop: 26, spd: 0,    sell: 0.05, hp: 0,  gem: 0,    perk: '+10% Casino Luck & Payouts/lv!', desc: 'Boosts Casino win odds & payouts across Slots, Wheel & Blackjack' },
-  { id: 'refinery',   name: 'Gem Refinery',       cat: 'Industry',  cost: 15000,  pos: [ 5.2, -1.4], gpm: 24,  pop: 12, spd: 0,    sell: 0.14, hp: 0,  gem: 0.10, perk: '+6% Gem Quality Upgrade · Lv3 Cyborg', desc: 'Upgrades raw gems & unlocks Diamond Cyborg at Lv 3' },
-  { id: 'fort',       name: 'Samurai Watchtower', cat: 'Defense',   cost: 18000,  pos: [-5.6,  4.6], gpm: 18,  pop: 16, spd: 0.12, sell: 0,    hp: 40, gem: 0,    perk: '-8% Monster/Boss Damage Taken/lv', desc: 'Armors your miner against cavern ambushes' },
-  { id: 'solar',      name: 'Solar Power Plant',  cat: 'Power',     cost: 22000,  pos: [ 3.2, -5.8], gpm: 30,  pop: 10, spd: 0.14, sell: 0,    hp: 0,  gem: 0,    perk: '+14% Mine Speed & +30g/m', desc: 'High-output grid powering deep drills' },
-  { id: 'bank',       name: 'Grand Bank & Vault', cat: 'Commerce',  cost: 28000,  pos: [ 3.8,  2.2], gpm: 42,  pop: 16, spd: 0,    sell: 0.18, hp: 0,  gem: 0,    perk: '+18% Sell Gold & +10% Boss Gold', desc: 'Gold bullion vault multiplying all payouts' },
-  { id: 'resort',     name: 'Onsen Beach Resort', cat: 'Leisure',   cost: 36000,  pos: [-3.4,  6.4], gpm: 54,  pop: 48, spd: 0,    sell: 0.08, hp: 30, gem: 0,    perk: '-15% Boss Stun Duration/lv', desc: 'Hot-spring recovery & massive tourist gold' },
-  { id: 'palace',     name: 'Grand Casino Palace',cat: 'Leisure',   cost: 64000,  pos: [ 6.2,  1.6], gpm: 88,  pop: 55, spd: 0,    sell: 0.20, hp: 0,  gem: 0,    perk: '+88g/m & +20% Sell Gold', desc: 'Vegas flagship pouring gold into your treasury' },
-  { id: 'spaceport',  name: 'Colony Spaceport',   cat: 'Science',   cost: 90000,  pos: [-7.2, -4.4], gpm: 130, pop: 45, spd: 0.18, sell: 0,    hp: 0,  gem: 0.22, perk: '+2% 💎 Diamond Drop · Lv2 Titan Skin', desc: 'Boosts rare 💎 drops & unlocks Uranium Titan at Lv 2' },
-  { id: 'citadel',    name: 'Pagoda Citadel',     cat: 'Landmark',  cost: 130000, pos: [ 0.0, -0.4], gpm: 210, pop: 90, spd: 0.24, sell: 0.28, hp: 80, gem: 0.28, perk: 'Lv1 Golden Shogun Skin · Massive Buffs', desc: 'Ultimate golden castle unlocking the Shogun Skin!' }
+  { id: 'camp',       name: 'Campfire & Tents',   cat: 'Housing',   cost: 2000,   pos: [-3.8, -1.8], gpm: 4,   pop: 6,  spd: 0,     sell: 0,     hp: 8,  gem: 0,     perk: '+8 Max HP/lv · Starter Colony', desc: 'Warm starter camp for your first colonists' },
+  { id: 'lumber',     name: 'Lumber Mill',        cat: 'Industry',  cost: 2400,   pos: [-5.4,  1.2], gpm: 5,   pop: 5,  spd: 0.048, sell: 0,     hp: 8,  gem: 0,     perk: '+1 Boots Lv/lv · Lv2 Emerald Skin', desc: 'Upgrades Boots speed & unlocks Emerald Ranger at Lv 2' },
+  { id: 'water',      name: 'Water Tower & Well', cat: 'Amenity',   cost: 3000,   pos: [-1.8, -4.4], gpm: 4,   pop: 12, spd: 0,     sell: 0,     hp: 16, gem: 0,     perk: '+16 Max HP/lv · Fresh Water', desc: 'Vital hydration for deeper mine expeditions' },
+  { id: 'cottages',   name: 'Miner Cottages',     cat: 'Housing',   cost: 3600,   pos: [-4.6, -4.2], gpm: 8,   pop: 18, spd: 0,     sell: 0,     hp: 4,  gem: 0.032, perk: '+3.2% Gem Drops/lv · +18 Pop', desc: 'Cozy village homes that boost gem hauling' },
+  { id: 'academy',    name: 'Colony Research Lab',cat: 'Science',   cost: 4000,   pos: [ 0.2, -6.2], gpm: 10,  pop: 14, spd: 0.048, sell: 0,     hp: 0,  gem: 0.048, perk: 'Unlocks Lab Tech Tiers (Lv 1–5)!', desc: 'Unlocks powerful Research Techs in the 🔬 Lab tab' },
+  { id: 'store',      name: 'General Store',      cat: 'Commerce',  cost: 4400,   pos: [-2.2,  3.2], gpm: 10,  pop: 8,  spd: 0,     sell: 0.064, hp: 0,  gem: 0,     perk: '+6.4% Gem Sell Gold/lv', desc: 'Trade hub boosting all gem payouts' },
+  { id: 'forge',      name: 'Blacksmith Forge',   cat: 'Industry',  cost: 5200,   pos: [ 2.6, -2.2], gpm: 9,   pop: 8,  spd: 0.08,  sell: 0,     hp: 12, gem: 0,     perk: '+1 Pick Lv/lv · Lv1/4 Miner Skins', desc: 'Upgrades Pickaxe & unlocks Ironclad (Lv1) & Crimson Exo (Lv4)' },
+  { id: 'farm',       name: 'Hydroponic Farm',    cat: 'Amenity',   cost: 6000,   pos: [-6.4, -1.6], gpm: 11,  pop: 24, spd: 0,     sell: 0,     hp: 20, gem: 0,     perk: '+20 Max HP/lv · +24 Pop', desc: 'Glass greenhouse supplying hearty colony rations' },
+  { id: 'wind',       name: 'Wind Turbine Array', cat: 'Power',     cost: 7000,   pos: [ 5.8, -4.5], gpm: 14,  pop: 5,  spd: 0.08,  sell: 0,     hp: 0,  gem: 0,     perk: '+8% Mine & Drill Speed/lv', desc: 'Clean wind power accelerating mining gear' },
+  { id: 'lighthouse', name: 'Harbor Lighthouse',  cat: 'Amenity',   cost: 8400,   pos: [ 7.6,  5.2], gpm: 16,  pop: 10, spd: 0,     sell: 0.064, hp: 8,  gem: 0,     perk: '+1 Helmet Light Lv/lv · +6.4% Sell', desc: 'Upgrades 3D Headlamp visibility & harbor trade' },
+  { id: 'clinic',     name: 'Colony Clinic',      cat: 'Amenity',   cost: 10000,  pos: [ 1.2,  4.4], gpm: 12,  pop: 20, spd: 0,     sell: 0,     hp: 28, gem: 0,     perk: '+1.6 HP/sec Mine Regen per lv!', desc: 'Heals your miner continuously underground' },
+  { id: 'saloon',     name: 'Tavern & Izakaya',   cat: 'Leisure',   cost: 12000,  pos: [-0.8,  5.8], gpm: 22,  pop: 26, spd: 0,     sell: 0.04,  hp: 0,  gem: 0,     perk: '+8% Casino Luck & Payouts/lv!', desc: 'Boosts Casino win odds & payouts across Slots, Wheel & Blackjack' },
+  { id: 'refinery',   name: 'Gem Refinery',       cat: 'Industry',  cost: 15000,  pos: [ 5.2, -1.4], gpm: 24,  pop: 12, spd: 0,     sell: 0.112, hp: 0,  gem: 0.08,  perk: '+5% Gem Quality Upgrade · Lv3 Cyborg', desc: 'Upgrades raw gems & unlocks Diamond Cyborg at Lv 3' },
+  { id: 'fort',       name: 'Samurai Watchtower', cat: 'Defense',   cost: 18000,  pos: [-5.6,  4.6], gpm: 18,  pop: 16, spd: 0.096, sell: 0,     hp: 32, gem: 0,     perk: '-6.4% Monster/Boss Damage Taken/lv', desc: 'Armors your miner against cavern ambushes' },
+  { id: 'solar',      name: 'Solar Power Plant',  cat: 'Power',     cost: 22000,  pos: [ 3.2, -5.8], gpm: 30,  pop: 10, spd: 0.112, sell: 0,     hp: 0,  gem: 0,     perk: '+11.2% Mine Speed & +30g/m', desc: 'High-output grid powering deep drills' },
+  { id: 'bank',       name: 'Grand Bank & Vault', cat: 'Commerce',  cost: 28000,  pos: [ 3.8,  2.2], gpm: 42,  pop: 16, spd: 0,     sell: 0.144, hp: 0,  gem: 0,     perk: '+14.4% Sell Gold & +8% Boss Gold', desc: 'Gold bullion vault multiplying all payouts' },
+  { id: 'resort',     name: 'Onsen Beach Resort', cat: 'Leisure',   cost: 36000,  pos: [-3.4,  6.4], gpm: 54,  pop: 48, spd: 0,     sell: 0.064, hp: 24, gem: 0,     perk: '-12% Boss Stun Duration/lv', desc: 'Hot-spring recovery & massive tourist gold' },
+  { id: 'palace',     name: 'Grand Casino Palace',cat: 'Leisure',   cost: 64000,  pos: [ 6.2,  1.6], gpm: 88,  pop: 55, spd: 0,     sell: 0.16,  hp: 0,  gem: 0,     perk: '+88g/m & +16% Sell Gold', desc: 'Vegas flagship pouring gold into your treasury' },
+  { id: 'spaceport',  name: 'Colony Spaceport',   cat: 'Science',   cost: 90000,  pos: [-7.2, -4.4], gpm: 130, pop: 45, spd: 0.144, sell: 0,     hp: 0,  gem: 0.176, perk: '+1.6% 💎 Diamond Drop · Lv2 Titan Skin', desc: 'Boosts rare 💎 drops & unlocks Uranium Titan at Lv 2' },
+  { id: 'citadel',    name: 'Pagoda Citadel',     cat: 'Landmark',  cost: 130000, pos: [ 0.0, -0.4], gpm: 210, pop: 90, spd: 0.192, sell: 0.224, hp: 64, gem: 0.224, perk: 'Lv1 Golden Shogun Skin · Massive Buffs', desc: 'Ultimate golden castle unlocking the Shogun Skin!' }
 ];
 
 // Diamond Island Wonders — Start at 200💎! Buildable EITHER directly with Diamonds OR Free Lv1 via Achievement!
 export const MYTHIC_BUILDINGS = [
-  { id: 'm_spire',    name: '🎰 Imperial Golden Spire', diaCost: 200, pos: [ 5.2,  3.0], stat: 'casinoSpins',  target: 1000,     achLabel: 'Play 1,000 Casino Games',      perk: '+50% Casino Luck & 2× Casino Jackpots!' },
-  { id: 'm_vault',    name: '🗝️ Vault of Eternity',     diaCost: 250, pos: [-2.4,  5.2], stat: 'vaultsOpened', target: 500,      achLabel: 'Unlock 500 Mine Vault Doors',  perk: '+3 Free Keys/Floor & +100% Gem Yield/lv!' },
-  { id: 'm_dragon',   name: '🐉 Dragon Slayer Citadel', diaCost: 300, pos: [-4.8, -2.6], stat: 'enemiesSlain', target: 10001,    achLabel: 'Slay 10,001 Monsters',         perk: '+200% Combat DPS & +100% Boss Gold per lv!' },
-  { id: 'm_breaker',  name: '🌋 World-Breaker Core',    diaCost: 350, pos: [ 4.8, -2.6], stat: 'rocksMined',   target: 50000,    achLabel: 'Mine 50,000 Rocks',            perk: '+150% Mine Speed & 2× Motherlode Spawns!' },
-  { id: 'm_titan',    name: '👑 Titan Throne Hall',     diaCost: 400, pos: [-5.2,  3.0], stat: 'bossesBeaten', target: 250,      achLabel: 'Defeat 250 Mine Bosses',       perk: '+500 Max HP, +15 HP/s Regen & -35% Damage!' },
-  { id: 'm_astral',   name: '💎 Astral Diamond Forge',  diaCost: 450, pos: [ 0.0, -5.4], stat: 'motherlodes',  target: 1500,     achLabel: 'Crack 1,500 Motherlodes',      perk: '+15% 💎 Drop Chance & +2 💎/hr Passive per lv!' },
-  { id: 'm_chronos',  name: '🌌 Chronos Warp Gate',     diaCost: 500, pos: [ 2.4,  5.2], stat: 'floorsCleared',target: 1000,     achLabel: 'Clear 1,000 Mine Floors',      perk: '+100% Move Speed, +5 Light & 3× Colony Gold!' },
-  { id: 'm_shogun',   name: '⛩️ Celestial Shogun Keep', diaCost: 600, pos: [ 0.0,  0.0], stat: 'goldEarned',   target: 10000000, achLabel: 'Earn 10,000,000 Lifetime Gold',perk: '3× Sell Gold, +100% All Stats & +1,500g/m!' }
+  { id: 'm_spire',    name: '🎰 Imperial Golden Spire', diaCost: 200, pos: [ 5.2,  3.0], stat: 'casinoSpins',  target: 1000,     achLabel: 'Play 1,000 Casino Games',      perk: '+40% Casino Luck & 1.8× Casino Jackpots!' },
+  { id: 'm_vault',    name: '🗝️ Vault of Eternity',     diaCost: 250, pos: [-2.4,  5.2], stat: 'vaultsOpened', target: 500,      achLabel: 'Unlock 500 Mine Vault Doors',  perk: '+3 Free Keys/Floor & +80% Gem Yield/lv!' },
+  { id: 'm_dragon',   name: '🐉 Dragon Slayer Citadel', diaCost: 300, pos: [-4.8, -2.6], stat: 'enemiesSlain', target: 10001,    achLabel: 'Slay 10,001 Monsters',         perk: '+160% Combat DPS & +80% Boss Gold per lv!' },
+  { id: 'm_breaker',  name: '🌋 World-Breaker Core',    diaCost: 350, pos: [ 4.8, -2.6], stat: 'rocksMined',   target: 50000,    achLabel: 'Mine 50,000 Rocks',            perk: '+120% Mine Speed & 2× Motherlode Spawns!' },
+  { id: 'm_titan',    name: '👑 Titan Throne Hall',     diaCost: 400, pos: [-5.2,  3.0], stat: 'bossesBeaten', target: 250,      achLabel: 'Defeat 250 Mine Bosses',       perk: '+400 Max HP, +12 HP/s Regen & -28% Damage!' },
+  { id: 'm_astral',   name: '💎 Astral Diamond Forge',  diaCost: 450, pos: [ 0.0, -5.4], stat: 'motherlodes',  target: 1500,     achLabel: 'Crack 1,500 Motherlodes',      perk: '+12% 💎 Drop Chance & +2 💎/hr Passive per lv!' },
+  { id: 'm_chronos',  name: '🌌 Chronos Warp Gate',     diaCost: 500, pos: [ 2.4,  5.2], stat: 'floorsCleared',target: 1000,     achLabel: 'Clear 1,000 Mine Floors',      perk: '+80% Move Speed, +4 Light & 2.6× Colony Gold!' },
+  { id: 'm_shogun',   name: '⛩️ Celestial Shogun Keep', diaCost: 600, pos: [ 0.0,  0.0], stat: 'goldEarned',   target: 10000000, achLabel: 'Earn 10,000,000 Lifetime Gold',perk: '2.6× Sell Gold, +80% All Stats & +1,200g/m!' }
 ];
 
 export const RESEARCH_TECHS = [
-  { id: 'carbide',    labLv: 1, cost: 1500,  name: '🔩 Carbide Drill Tips',     desc: '+25% Mining Speed in all mines' },
+  { id: 'carbide',    labLv: 1, cost: 1500,  name: '🔩 Carbide Drill Tips',     desc: '+20% Mining Speed in all mines' },
   { id: 'sonar',      labLv: 1, cost: 2000,  name: '📡 Seismic Ore Sonar',      desc: 'Live compass arrow in the mine pointing to nearest Ore/Key' },
-  { id: 'magnet',     labLv: 1, cost: 2500,  name: '🧲 Auto-Siphon Magnet',     desc: '+20% Gem Drops from every rock & monster' },
-  { id: 'exoboots',   labLv: 2, cost: 4000,  name: '🥾 Hydraulic Exo-Boots',    desc: '+30% Movement Speed through mine tunnels' },
-  { id: 'plasma',     labLv: 2, cost: 5000,  name: '⚡ Plasma Torch Cutter',    desc: '+35% Combat DPS against monsters & bosses' },
+  { id: 'magnet',     labLv: 1, cost: 2500,  name: '🧲 Auto-Siphon Magnet',     desc: '+16% Gem Drops from every rock & monster' },
+  { id: 'exoboots',   labLv: 2, cost: 4000,  name: '🥾 Hydraulic Exo-Boots',    desc: '+24% Movement Speed through mine tunnels' },
+  { id: 'plasma',     labLv: 2, cost: 5000,  name: '⚡ Plasma Torch Cutter',    desc: '+28% Combat DPS against monsters & bosses' },
   { id: 'skeleton',   labLv: 2, cost: 6500,  name: '🗝️ Keysmith Skeleton Key',  desc: 'Start every mine floor with +1 free Mine Key!' },
   { id: 'crystal',    labLv: 3, cost: 10000, name: '💎 Diamond Crystallizer',   desc: 'Doubles rare 💎 Diamond drops from Motherlodes & Bosses' },
-  { id: 'q_lamp',     labLv: 3, cost: 12000, name: '🔦 Quantum Headlamp',       desc: '+3 tile 3D headlamp light & crystal-clear cavern fog' },
-  { id: 'ai_colony',  labLv: 4, cost: 20000, name: '🤖 Colony AI Logistics',    desc: '+50% Passive Colony Gold/min across all buildings' },
-  { id: 'overdrive',  labLv: 5, cost: 40000, name: '🌌 Dark-Matter Overdrive',  desc: '+40% All Stats (Mining, Combat, Gems & Sell Gold)!' }
+  { id: 'q_lamp',     labLv: 3, cost: 12000, name: '🔦 Quantum Headlamp',       desc: '+2.4 tile 3D headlamp light & crystal-clear cavern fog' },
+  { id: 'ai_colony',  labLv: 4, cost: 20000, name: '🤖 Colony AI Logistics',    desc: '+40% Passive Colony Gold/min across all buildings' },
+  { id: 'overdrive',  labLv: 5, cost: 40000, name: '🌌 Dark-Matter Overdrive',  desc: '+32% All Stats (Mining, Combat, Gems & Sell Gold)!' }
 ];
 
 export const SHOP_ITEMS = [
@@ -180,26 +180,26 @@ export function recordVaultOpened() { state.stats.vaultsOpened = (state.stats.va
 export function diamondCost(goldPrice) { return Math.max(1, Math.ceil(goldPrice * 0.01)); }
 export function hasResearch(id) { return state.research.includes(id); }
 export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1; }
-export function prestigeMult() { return 1 + state.prestige * 0.25; }
+export function prestigeMult() { return 1 + state.prestige * 0.20; }
 
 // Active Trophy Bra Perks (worn by Chloe!)
 export function getBraBonus() {
   const b = state.equippedBra;
-  const all = b === 12 ? 1.5 : 1;
+  const all = b === 12 ? 1.4 : 1;
   return {
-    mineSpd: (b === 0 ? 1.25 : 1) * all,
-    moveSpd: (b === 1 ? 1.25 : 1) * all,
-    gemMult: (b === 2 ? 1.3 : 1) * all,
-    sellMult: (b === 3 ? 1.25 : 1) * all,
-    dpsMult: (b === 4 ? 1.4 : 1) * all,
-    diaChance: b === 5 ? 0.08 : 0,
-    hpBonus: b === 6 ? 100 : 0,
-    regenBonus: b === 6 ? 5 : 0,
-    casinoLuck: b === 7 ? 0.35 : 0,
-    colonyGpm: (b === 8 ? 1.4 : 1) * all,
+    mineSpd: (b === 0 ? 1.2 : 1) * all,
+    moveSpd: (b === 1 ? 1.2 : 1) * all,
+    gemMult: (b === 2 ? 1.24 : 1) * all,
+    sellMult: (b === 3 ? 1.2 : 1) * all,
+    dpsMult: (b === 4 ? 1.32 : 1) * all,
+    diaChance: b === 5 ? 0.064 : 0,
+    hpBonus: b === 6 ? 80 : 0,
+    regenBonus: b === 6 ? 4 : 0,
+    casinoLuck: b === 7 ? 0.28 : 0,
+    colonyGpm: (b === 8 ? 1.32 : 1) * all,
     extraKeys: b === 9 ? 2 : 0,
-    armorBonus: b === 10 ? 0.3 : 0,
-    lightBonus: b === 11 ? 4 : 0,
+    armorBonus: b === 10 ? 0.24 : 0,
+    lightBonus: b === 11 ? 3.2 : 0,
     freeSonar: b === 11
   };
 }
@@ -225,7 +225,6 @@ export function activeMiner() { if (!isMinerUnlocked(state.currentMiner)) state.
 export function selectMiner(idx) { if (!isMinerUnlocked(idx)) return false; state.currentMiner = idx; saveState(); return true; }
 export function getEquipLevels() { return { pick: state.colony.forge || 0, boots: state.colony.lumber || 0, helmet: state.colony.lighthouse || 0 }; }
 
-// Mythic Island: Buildable EITHER by Achievement (Free Lv 1!) OR directly with Diamonds (starting at 200💎)!
 export function isMythicUnlocked(b) { return (state.stats[b.stat] || 0) >= b.target; }
 export function mythicBuildingCost(b) {
   const lvl = state.mythic[b.id] || 0;
@@ -257,24 +256,24 @@ export function getMythicSummary() {
   const shogun = m.m_shogun || 0;
   return {
     built,
-    dpsMult: (1 + (m.m_dragon || 0) * 2.0) * (1 + shogun),
-    bossGoldMult: 1 + (m.m_dragon || 0) * 1.0,
-    mineSpdMult: (1 + (m.m_breaker || 0) * 1.5) * (1 + shogun),
+    dpsMult: (1 + (m.m_dragon || 0) * 1.6) * (1 + shogun * 0.8),
+    bossGoldMult: 1 + (m.m_dragon || 0) * 0.8,
+    mineSpdMult: (1 + (m.m_breaker || 0) * 1.2) * (1 + shogun * 0.8),
     motherlodeMult: (m.m_breaker || 0) > 0 ? 2 : 1,
-    diaDropBonus: (m.m_astral || 0) * 0.15,
+    diaDropBonus: (m.m_astral || 0) * 0.12,
     diaPerHour: (m.m_astral || 0) * 2,
-    hpBonus: (m.m_titan || 0) * 500,
-    regenBonus: (m.m_titan || 0) * 15,
-    armorBonus: Math.min(0.45, (m.m_titan || 0) * 0.35),
-    casinoLuckBonus: (m.m_spire || 0) * 0.5,
-    casinoJackpotMult: (m.m_spire || 0) > 0 ? 1 + (m.m_spire || 0) : 1,
+    hpBonus: (m.m_titan || 0) * 400,
+    regenBonus: (m.m_titan || 0) * 12,
+    armorBonus: Math.min(0.45, (m.m_titan || 0) * 0.28),
+    casinoLuckBonus: (m.m_spire || 0) * 0.4,
+    casinoJackpotMult: (m.m_spire || 0) > 0 ? 1 + (m.m_spire || 0) * 0.8 : 1,
     extraKeys: (m.m_vault || 0) * 3,
-    gemMult: (1 + (m.m_vault || 0) * 1.0) * (1 + shogun),
-    moveSpdMult: 1 + (m.m_chronos || 0) * 1.0,
-    lightBonus: (m.m_chronos || 0) * 5,
-    colonyGoldMult: (m.m_chronos || 0) > 0 ? 1 + (m.m_chronos || 0) * 2 : 1,
-    sellMult: shogun > 0 ? 1 + shogun * 2 : 1,
-    gpmBonus: shogun * 1500
+    gemMult: (1 + (m.m_vault || 0) * 0.8) * (1 + shogun * 0.8),
+    moveSpdMult: 1 + (m.m_chronos || 0) * 0.8,
+    lightBonus: (m.m_chronos || 0) * 4,
+    colonyGoldMult: (m.m_chronos || 0) > 0 ? 1 + (m.m_chronos || 0) * 1.6 : 1,
+    sellMult: shogun > 0 ? 1 + shogun * 1.6 : 1,
+    gpmBonus: shogun * 1200
   };
 }
 
@@ -297,9 +296,9 @@ export function getCasinoLuck() {
   const bra = getBraBonus();
   return {
     saloonLv,
-    luckPct: Math.round((saloonLv * 10) + (myth.casinoLuckBonus * 100) + (bra.casinoLuck * 100)),
-    winBoost: saloonLv * 0.04 + myth.casinoLuckBonus * 0.18 + bra.casinoLuck * 0.12,
-    payoutMult: (1 + saloonLv * 0.10 + bra.casinoLuck) * myth.casinoJackpotMult
+    luckPct: Math.round((saloonLv * 8) + (myth.casinoLuckBonus * 100) + (bra.casinoLuck * 100)),
+    winBoost: saloonLv * 0.032 + myth.casinoLuckBonus * 0.16 + bra.casinoLuck * 0.12,
+    payoutMult: (1 + saloonLv * 0.08 + bra.casinoLuck) * myth.casinoJackpotMult
   };
 }
 
@@ -333,15 +332,15 @@ export function getColonySummary() {
     const lvl = state.colony[b.id] || 0;
     if (lvl > 0) { built++; totalLvls += lvl; gpm += b.gpm * lvl; pop += b.pop * lvl; spd += b.spd * lvl; sell += b.sell * lvl; hp += b.hp * lvl; gem += b.gem * lvl; }
   }
-  const myth = getMythicSummary(), bra = getBraBonus(), aiMult = hasResearch('ai_colony') ? 1.5 : 1;
+  const myth = getMythicSummary(), bra = getBraBonus(), aiMult = hasResearch('ai_colony') ? 1.4 : 1;
   return {
     gpm: Math.round((gpm * prestigeMult() * aiMult * myth.colonyGoldMult * bra.colonyGpm) + myth.gpmBonus),
     pop, spd, sell, hp, gem, built, totalLvls,
-    regenPerSec: (state.colony.clinic || 0) * 2 + myth.regenBonus + bra.regenBonus,
-    armorPct: Math.min(0.8, (state.colony.fort || 0) * 0.08 + myth.armorBonus + bra.armorBonus),
-    stunReduce: Math.min(0.75, (state.colony.resort || 0) * 0.15),
-    gemUpgradeChance: (state.colony.refinery || 0) * 0.06,
-    diamondBonus: (state.colony.spaceport || 0) * 0.02 + myth.diaDropBonus + bra.diaChance,
+    regenPerSec: (state.colony.clinic || 0) * 1.6 + myth.regenBonus + bra.regenBonus,
+    armorPct: Math.min(0.75, (state.colony.fort || 0) * 0.064 + myth.armorBonus + bra.armorBonus),
+    stunReduce: Math.min(0.72, (state.colony.resort || 0) * 0.12),
+    gemUpgradeChance: (state.colony.refinery || 0) * 0.05,
+    diamondBonus: (state.colony.spaceport || 0) * 0.016 + myth.diaDropBonus + bra.diaChance,
     labLevel: state.colony.academy || 0
   };
 }
@@ -414,23 +413,24 @@ export function doPrestige() {
 
 export function getStats(inDiamondRift = false) {
   const now = Date.now(), miner = activeMiner(), col = getColonySummary(), myth = getMythicSummary(), bra = getBraBonus(), eq = getEquipLevels();
-  const spdMult = now < state.boosts.speedUntil ? 2 : 1;
-  const visBonus = (now < state.boosts.visUntil ? 4 : 0) + (state.perks.drone ? 1.5 : 0) + miner.vis + (hasResearch('q_lamp') ? 3 : 0) + myth.lightBonus + bra.lightBonus;
-  const droneSpd = state.perks.drone ? 1.15 : 1;
-  const resSpd = (hasResearch('carbide') ? 1.25 : 1) * (hasResearch('overdrive') ? 1.4 : 1);
-  const resDps = (hasResearch('plasma') ? 1.35 : 1) * (hasResearch('overdrive') ? 1.4 : 1);
-  const resMove = (hasResearch('exoboots') ? 1.3 : 1) * myth.moveSpdMult * bra.moveSpd;
+  const spdMult = now < state.boosts.speedUntil ? 1.8 : 1;
+  const visBonus = (now < state.boosts.visUntil ? 3.2 : 0) + (state.perks.drone ? 1.2 : 0) + miner.vis + (hasResearch('q_lamp') ? 2.4 : 0) + myth.lightBonus + bra.lightBonus;
+  const droneSpd = state.perks.drone ? 1.12 : 1;
+  const resSpd = (hasResearch('carbide') ? 1.2 : 1) * (hasResearch('overdrive') ? 1.32 : 1);
+  const resDps = (hasResearch('plasma') ? 1.28 : 1) * (hasResearch('overdrive') ? 1.32 : 1);
+  const resMove = (hasResearch('exoboots') ? 1.24 : 1) * myth.moveSpdMult * bra.moveSpd;
 
   const baseMineMs = inDiamondRift ? DIAMOND_RIFT_MINE.mineMs : MINES[state.currentMine].mineMs;
-  const pickPower = (1 + eq.pick * 0.4) * spdMult * droneSpd * miner.spd * (1 + col.spd) * resSpd * myth.mineSpdMult * bra.mineSpd;
-  const moveSpeed = Math.min(6.5, 1.25 * (1 + eq.boots * 0.18) * Math.sqrt(miner.spd) * resMove * (spdMult > 1 ? 1.45 : 1));
+  // Base move speed raised +25% (1.25 -> 1.56), upgrade scaling intensity cut by 20%!
+  const pickPower = (1 + eq.pick * 0.32) * spdMult * droneSpd * miner.spd * (1 + col.spd) * resSpd * myth.mineSpdMult * bra.mineSpd;
+  const moveSpeed = Math.min(7.0, 1.56 * (1 + eq.boots * 0.144) * Math.sqrt(miner.spd) * resMove * (spdMult > 1 ? 1.36 : 1));
 
   return {
     mineTimeMs: Math.max(55, Math.round(baseMineMs / pickPower)),
     bossDps: 28 * pickPower * resDps * myth.dpsMult * bra.dpsMult,
     moveSpeed,
-    visRadius: 2.8 + eq.helmet * 1.2 + visBonus,
-    maxHp: 50 + (eq.pick + eq.boots + eq.helmet) * 15 + miner.hp + col.hp + myth.hpBonus + bra.hpBonus,
+    visRadius: 3.0 + eq.helmet * 0.96 + visBonus,
+    maxHp: 50 + (eq.pick + eq.boots + eq.helmet) * 12 + miner.hp + col.hp + myth.hpBonus + bra.hpBonus,
     regenPerSec: col.regenPerSec,
     armorPct: col.armorPct,
     stunReduce: col.stunReduce,
@@ -448,7 +448,7 @@ export function rollGemDrop(tileType) {
   if (tileType === 3 && idx < keys.length - 1) idx++;
   if (col.gemUpgradeChance > 0 && Math.random() < col.gemUpgradeChance && idx < keys.length - 1) idx++;
   const chosen = keys[idx], [minY, maxY] = mine.yield;
-  const resMult = (hasResearch('magnet') ? 1.2 : 1) * (hasResearch('overdrive') ? 1.4 : 1);
+  const resMult = (hasResearch('magnet') ? 1.16 : 1) * (hasResearch('overdrive') ? 1.32 : 1);
   const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult() * miner.gems * (1 + col.gem) * resMult * myth.gemMult * bra.gemMult;
   const qty = Math.floor((minY + Math.random() * (maxY - minY)) * mult);
   state.gems[chosen] += qty; state.stats.rocksMined++;
@@ -476,7 +476,7 @@ export function clearCurrentMine() {
   if (next < MINES.length && state.solvedPuzzles.includes(idx) && !state.unlockedMines.includes(next)) {
     state.unlockedMines.push(next); unlockedName = MINES[next].name; unlockedIdx = next;
   }
-  const myth = getMythicSummary(), bankBonus = 1 + (state.colony.bank || 0) * 0.1;
+  const myth = getMythicSummary(), bankBonus = 1 + (state.colony.bank || 0) * 0.08;
   const bonusGold = Math.round((35 + idx * 40) * prestigeMult() * bankBonus * myth.bossGoldMult);
   const diaBonus = (1 + Math.floor(idx / 4)) * (hasResearch('crystal') ? 2 : 1);
   addGold(bonusGold); state.diamonds += diaBonus; saveState();
@@ -496,7 +496,7 @@ export function sellGem(q) {
   const rate = GEMS[q].rate, units = Math.floor(state.gems[q] / rate);
   if (units <= 0) return 0;
   state.gems[q] -= units * rate;
-  const col = getColonySummary(), myth = getMythicSummary(), bra = getBraBonus(), od = hasResearch('overdrive') ? 1.4 : 1;
+  const col = getColonySummary(), myth = getMythicSummary(), bra = getBraBonus(), od = hasResearch('overdrive') ? 1.32 : 1;
   const earned = Math.round(units * (state.perks.vip ? 2 : 1) * prestigeMult() * (1 + col.sell) * od * myth.sellMult * bra.sellMult);
   addGold(earned); saveState(); return earned;
 }
