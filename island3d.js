@@ -6,6 +6,7 @@ import {
   pendingMythicDiamonds, collectMythicDiamonds
 } from './economy.js?v=14';
 import { sfx } from './sfx.js?v=1';
+import { openChloeVillaCutscene } from './story.js?v=1';
 
 let islandRenderer = null;
 let islandRaf = null;
@@ -135,7 +136,6 @@ function makeStoneLantern(toonGrad, windowMats) {
   g.add(post, box, roof); return g;
 }
 
-// ALL 20 SAKURA COLONY BUILDINGS — EVERY SINGLE ONE UNIQUE & HIGHLY DETAILED!
 function buildAnimeStructure(id, lvl, toonGrad, shojiTex, roofRedTex, roofBlueTex, roofGoldTex, windowMats) {
   const g = new THREE.Group();
   const toon = (c, em = 0x000000, ei = 0.55, map = null) => new THREE.MeshToonMaterial({ color: c, gradientMap: toonGrad, map, emissive: em, emissiveIntensity: em ? ei : 0 });
@@ -217,12 +217,8 @@ function buildAnimeStructure(id, lvl, toonGrad, shojiTex, roofRedTex, roofBlueTe
       add(new THREE.BoxGeometry(0.55, 0.38, 0.48), toon(0x475569), -0.45, 0.36, 0.2);
       add(new THREE.CylinderGeometry(0.09, 0.16, 2.05, 12), toon(0xffffff), 0.12, 1.18, 0, 0, 0, 0, true);
       const hub = new THREE.Group(); hub.position.set(0.12, 2.15, 0.14); hub.name = 'spinZ';
-      for (let i = 0; i < 3; i++) {
-        const bl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.88, 0.03), toon(0xe0f2fe)); bl.position.y = 0.44;
-        const pv = new THREE.Group(); pv.rotation.z = (i * Math.PI * 2) / 3; pv.add(bl); hub.add(pv);
-      }
-      g.add(hub);
-      break;
+      for (let i = 0; i < 3; i++) { const bl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.88, 0.03), toon(0xe0f2fe)); bl.position.y = 0.44; const pv = new THREE.Group(); pv.rotation.z = (i * Math.PI * 2) / 3; pv.add(bl); hub.add(pv); }
+      g.add(hub); break;
     }
     case 'lighthouse': {
       add(new THREE.CylinderGeometry(0.28, 0.45, 1.95, 16), toon(0xffffff), -0.15, 1.14, 0, 0, 0, 0, true);
@@ -264,10 +260,7 @@ function buildAnimeStructure(id, lvl, toonGrad, shojiTex, roofRedTex, roofBlueTe
       add(new THREE.BoxGeometry(0.24, 0.26, 0.05), winMat, 0, 1.14, 0.47);
       break;
     case 'solar':
-      for (let i = -1; i <= 1; i++) {
-        add(new THREE.CylinderGeometry(0.05, 0.07, 0.42, 6), toon(0x64748b), i * 0.52, 0.34, 0);
-        add(new THREE.BoxGeometry(0.44, 0.06, 0.92), metal(0x0284c7, 0x0088ff, 0.65), i * 0.52, 0.56, 0, 0.44);
-      }
+      for (let i = -1; i <= 1; i++) { add(new THREE.CylinderGeometry(0.05, 0.07, 0.42, 6), toon(0x64748b), i * 0.52, 0.34, 0); add(new THREE.BoxGeometry(0.44, 0.06, 0.92), metal(0x0284c7, 0x0088ff, 0.65), i * 0.52, 0.56, 0, 0.44); }
       add(new THREE.OctahedronGeometry(0.22, 0), metal(0xfde047, 0xfde047, 1.2), 0, 1.12, -0.35).name = 'spinY';
       break;
     case 'bank':
@@ -304,25 +297,10 @@ function buildAnimeStructure(id, lvl, toonGrad, shojiTex, roofRedTex, roofBlueTe
       break;
   }
 
-  if (lvl >= 2) {
-    add(new THREE.BoxGeometry(0.58, 0.52, 0.58), toon(0xfffbeb), 0.88, 0.46, 0.16, 0, 0, 0, true);
-    add(makeCurvedRoofGeo(0.56, 0.32), redRoof, 0.88, 0.72, 0.16, 0, Math.PI / 4, 0, true);
-    add(new THREE.BoxGeometry(0.2, 0.18, 0.04), winMat, 0.88, 0.46, 0.46);
-  }
-  if (lvl >= 3) {
-    const l1 = makeStoneLantern(toonGrad, windowMats); l1.position.set(-0.82, 0.18, 0.74);
-    const l2 = makeStoneLantern(toonGrad, windowMats); l2.position.set( 0.82, 0.18, 0.74);
-    g.add(l1, l2);
-  }
-  if (lvl >= 4) {
-    add(new THREE.BoxGeometry(0.56, 0.54, 0.58), toon(0xe0f2fe), -0.88, 0.46, -0.16, 0, 0, 0, true);
-    add(makeCurvedRoofGeo(0.54, 0.32), blueRoof, -0.88, 0.72, -0.16, 0, Math.PI / 4, 0, true);
-  }
-  if (lvl >= 5) {
-    add(new THREE.OctahedronGeometry(0.26, 0), metal(0x00e5ff, 0x00e5ff, 1.35), 0, 2.75, 0).name = 'spinY';
-    const halo = new THREE.Mesh(new THREE.RingGeometry(1.14, 1.3, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
-    halo.position.y = 0.22; g.add(halo);
-  }
+  if (lvl >= 2) { add(new THREE.BoxGeometry(0.58, 0.52, 0.58), toon(0xfffbeb), 0.88, 0.46, 0.16, 0, 0, 0, true); add(makeCurvedRoofGeo(0.56, 0.32), redRoof, 0.88, 0.72, 0.16, 0, Math.PI / 4, 0, true); add(new THREE.BoxGeometry(0.2, 0.18, 0.04), winMat, 0.88, 0.46, 0.46); }
+  if (lvl >= 3) { const l1 = makeStoneLantern(toonGrad, windowMats); l1.position.set(-0.82, 0.18, 0.74); const l2 = makeStoneLantern(toonGrad, windowMats); l2.position.set(0.82, 0.18, 0.74); g.add(l1, l2); }
+  if (lvl >= 4) { add(new THREE.BoxGeometry(0.56, 0.54, 0.58), toon(0xe0f2fe), -0.88, 0.46, -0.16, 0, 0, 0, true); add(makeCurvedRoofGeo(0.54, 0.32), blueRoof, -0.88, 0.72, -0.16, 0, Math.PI / 4, 0, true); }
+  if (lvl >= 5) { add(new THREE.OctahedronGeometry(0.26, 0), metal(0x00e5ff, 0x00e5ff, 1.35), 0, 2.75, 0).name = 'spinY'; const halo = new THREE.Mesh(new THREE.RingGeometry(1.14, 1.3, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide })); halo.position.y = 0.22; g.add(halo); }
   return g;
 }
 
@@ -336,22 +314,14 @@ function buildMythicMonument(id, lvl, toonGrad, roofGoldTex) {
   const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, 0.34, 8), darkMarble); dais.position.y = 0.17;
   const trim = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.06, 8, 32), goldMat); trim.rotation.x = Math.PI / 2; trim.position.y = 0.34;
   g.add(dais, trim);
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2 + Math.PI / 4;
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.3 + lvl * 0.25, 8), goldMat);
-    p.position.set(Math.cos(a) * 0.85, 0.85 + lvl * 0.12, Math.sin(a) * 0.85); g.add(p);
-  }
-  const roof = new THREE.Mesh(makeCurvedRoofGeo(1.42, 0.72), new THREE.MeshStandardMaterial({ map: roofGoldTex, color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.3, metalness: 0.7, roughness: 0.2 }));
-  roof.position.y = 1.48 + lvl * 0.25; roof.rotation.y = Math.PI / 4; g.add(roof);
+  for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + Math.PI / 4; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 1.3 + lvl * 0.25, 8), goldMat); p.position.set(Math.cos(a) * 0.85, 0.85 + lvl * 0.12, Math.sin(a) * 0.85); g.add(p); }
+  const roof = new THREE.Mesh(makeCurvedRoofGeo(1.42, 0.72), new THREE.MeshStandardMaterial({ map: roofGoldTex, color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.3, metalness: 0.7, roughness: 0.2 })); roof.position.y = 1.48 + lvl * 0.25; roof.rotation.y = Math.PI / 4; g.add(roof);
   const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45 + lvl * 0.1, 0), crysMat); core.position.y = 1.15; core.name = 'spinY'; g.add(core);
-  for (let r = 0; r < lvl; r++) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9 + r * 0.28, 0.045, 10, 32), crysMat);
-    ring.position.y = 2.45 + r * 0.35; ring.rotation.x = Math.PI / 3 * (r + 1); ring.name = 'spinY'; g.add(ring);
-  }
+  for (let r = 0; r < lvl; r++) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9 + r * 0.28, 0.045, 10, 32), crysMat); ring.position.y = 2.45 + r * 0.35; ring.rotation.x = Math.PI / 3 * (r + 1); ring.name = 'spinY'; g.add(ring); }
   return g;
 }
 
-export function renderIslandView(container, onHudUpdate) {
+export function renderIslandView(container, onHudUpdate, onOpenWall = null) {
   disposeIsland(); container.innerHTML = '';
   const isCel = currentIsland === 'celestial';
   const wrap = document.createElement('div'); wrap.style.cssText = `position:relative;width:100%;height:100%;overflow:hidden;border-radius:10px;background:${isCel ? '#1e1044' : '#00a8ff'};`;
@@ -362,7 +332,7 @@ export function renderIslandView(container, onHudUpdate) {
   [['sakura', '🌸 Sakura Isle'], ['celestial', '🌌 Celestial (💎)']].forEach(([id, lbl]) => {
     const b = document.createElement('button'); b.textContent = lbl;
     b.style.cssText = currentIsland === id ? 'padding:5px 9px;border-radius:9px;border:1px solid #fde047;background:linear-gradient(180deg,#fde047,#f59e0b);color:#1c1003;font-weight:900;font-size:11px;' : 'padding:5px 9px;border-radius:9px;border:1px solid #38bdf8;background:rgba(15,23,42,0.86);color:#e2e8f0;font-weight:800;font-size:11px;';
-    b.addEventListener('click', () => { if (currentIsland !== id) { currentIsland = id; sfx.coin(); renderIslandView(container, onHudUpdate); } });
+    b.addEventListener('click', () => { if (currentIsland !== id) { currentIsland = id; sfx.coin(); renderIslandView(container, onHudUpdate, onOpenWall); } });
     swRow.appendChild(b);
   });
   const badge = document.createElement('div'); badge.style.cssText = 'background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);border:1px solid #38bdf8;border-radius:10px;padding:5px 9px;font-size:11px;font-weight:700;color:#f8fafc;pointer-events:none;line-height:1.35;';
@@ -391,7 +361,7 @@ export function renderIslandView(container, onHudUpdate) {
 
   const drawer = document.createElement('div'); drawer.style.cssText = 'position:absolute;left:0;right:0;bottom:0;height:70%;z-index:8;display:none;flex-direction:column;background:rgba(11,14,23,0.97);border-top:2px solid #38bdf8;border-radius:16px 16px 0 0;padding:10px;';
   const dHead = document.createElement('div'); dHead.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;';
-  dHead.innerHTML = isCel ? '<strong style="color:#e879f9;font-size:14px;">🌌 Celestial Mythic Wonders (💎 Diamonds Only)</strong>' : '<strong style="color:#fde047;font-size:14px;">🌸 Sakura Colony Buildings (20 Unique!)</strong>';
+  dHead.innerHTML = isCel ? '<strong style="color:#e879f9;font-size:14px;">🌌 Celestial Wonders (Buy 💎200+ OR Free via Achievement!)</strong>' : '<strong style="color:#fde047;font-size:14px;">🌸 Sakura Colony Buildings (20 Unique!)</strong>';
   const dClose = mkBtn('✕'); dClose.addEventListener('click', () => { drawer.style.display = 'none'; }); dHead.appendChild(dClose);
   const dList = document.createElement('div'); dList.style.cssText = 'display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;padding-bottom:8px;';
   drawer.append(dHead, dList); wrap.appendChild(drawer);
@@ -452,12 +422,26 @@ export function renderIslandView(container, onHudUpdate) {
   const terrain = new THREE.Mesh(terrGeo, new THREE.MeshToonMaterial({ map: grassTex, vertexColors: true, gradientMap: toonGrad }));
   terrain.receiveShadow = true; terrain.castShadow = true; scene.add(terrain);
 
-  let auroraRing = null;
+  let auroraRing = null, chloeVilla = null;
   if (isCel) {
     const under = new THREE.Mesh(new THREE.ConeGeometry(9.0, 6.5, 16), new THREE.MeshToonMaterial({ color: 0x1e1b4b, gradientMap: toonGrad })); under.rotation.x = Math.PI; under.position.y = -3.4; scene.add(under);
     auroraRing = new THREE.Mesh(new THREE.TorusGeometry(11.6, 0.14, 10, 64), new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.72 })); auroraRing.rotation.x = Math.PI / 2.2; auroraRing.position.y = 1.6; scene.add(auroraRing);
   } else {
     const plaza = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.75, 0.08, 24), new THREE.MeshToonMaterial({ color: 0xd6d3d1, gradientMap: toonGrad })); plaza.position.set(0, islandHeight(0, 0) + 0.02, 0.4); scene.add(plaza);
+
+    // Chloe's Pink Villa — tap to step inside and flirt with Chloe!
+    chloeVilla = new THREE.Group();
+    const vx = 1.85, vz = 0.75, vy = islandHeight(vx, vz, false);
+    chloeVilla.position.set(vx, vy, vz);
+    const vBase = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.12, 0.22, 14), new THREE.MeshToonMaterial({ color: 0xfbcfe8, gradientMap: toonGrad })); vBase.position.y = 0.06;
+    const vWall = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.84, 0.96), new THREE.MeshToonMaterial({ color: 0xff85c0, gradientMap: toonGrad })); vWall.position.y = 0.58;
+    const vRoof = new THREE.Mesh(makeCurvedRoofGeo(1.06, 0.52), new THREE.MeshToonMaterial({ color: 0xff2e63, gradientMap: toonGrad })); vRoof.position.y = 1.0; vRoof.rotation.y = Math.PI / 4;
+    const vDoor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.06), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xffbe0b, emissiveIntensity: 0.7 })); vDoor.position.set(0, 0.42, 0.49);
+    const vHeart = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: 0xff4da6, emissive: 0xff2e63, emissiveIntensity: 1.35 })); vHeart.position.y = 1.9; vHeart.name = 'spinY';
+    chloeVilla.add(vBase, vWall, vRoof, vDoor, vHeart);
+    chloeVilla.userData = { type: 'chloe_villa' };
+    scene.add(chloeVilla);
+
     const torii = makeToriiGate(toonGrad); torii.position.set(6.4, islandHeight(6.4, 2.8) - 0.04, 2.8); torii.rotation.y = Math.PI / 2; scene.add(torii);
     const dock = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 0.96), new THREE.MeshToonMaterial({ color: 0xb45309, gradientMap: toonGrad })); dock.position.set(9.5, 0.16, 2.2); dock.castShadow = true; scene.add(dock);
     const waterfall = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.8), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.88 })); waterfall.position.set(1.6, 1.55, -5.8); waterfall.rotation.x = -0.35; scene.add(waterfall);
@@ -490,7 +474,7 @@ export function renderIslandView(container, onHudUpdate) {
 
   const syncBuildings = () => {
     while (buildingsGroup.children.length) buildingsGroup.remove(buildingsGroup.children[0]);
-    windowMats.length = 0; clickTargets = isCel ? [] : [chestGroup];
+    windowMats.length = 0; clickTargets = isCel ? [] : (chloeVilla ? [chestGroup, chloeVilla] : [chestGroup]);
     if (isCel) {
       for (const b of MYTHIC_BUILDINGS) {
         const [bx, bz] = b.pos, by = islandHeight(bx, bz, true), lvl = state.mythic[b.id] || 0, unlocked = isMythicUnlocked(b);
@@ -498,9 +482,9 @@ export function renderIslandView(container, onHudUpdate) {
           const mesh = buildMythicMonument(b.id, lvl, toonGrad, roofGoldTex); mesh.position.set(bx, by, bz); mesh.userData = { type: 'mythic', id: b.id }; buildingsGroup.add(mesh); clickTargets.push(mesh);
         } else {
           const pad = new THREE.Group(); pad.position.set(bx, by + 0.08, bz);
-          const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 0.14, 8), new THREE.MeshToonMaterial({ color: unlocked ? 0x1e1b4b : 0x334155, gradientMap: toonGrad }));
-          const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: unlocked ? 0x00e5ff : 0xf43f5e, transparent: true, opacity: 0.95, side: THREE.DoubleSide })); ring.position.y = 0.09;
-          const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshStandardMaterial({ color: unlocked ? 0x00e5ff : 0xf43f5e, emissive: unlocked ? 0x0284c7 : 0xbe123c, emissiveIntensity: 1.0 })); marker.position.y = 0.6; marker.name = 'spinY';
+          const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 0.14, 8), new THREE.MeshToonMaterial({ color: unlocked ? 0x065f46 : 0x1e1b4b, gradientMap: toonGrad }));
+          const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: unlocked ? 0x00ff9d : 0x38bdf8, transparent: true, opacity: 0.95, side: THREE.DoubleSide })); ring.position.y = 0.09;
+          const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshStandardMaterial({ color: unlocked ? 0x00ff9d : 0x38bdf8, emissive: unlocked ? 0x10b981 : 0x0284c7, emissiveIntensity: 1.0 })); marker.position.y = 0.6; marker.name = 'spinY';
           pad.add(disc, ring, marker); pad.userData = { type: 'mythic', id: b.id }; buildingsGroup.add(pad); clickTargets.push(pad);
         }
       }
@@ -530,13 +514,20 @@ export function renderIslandView(container, onHudUpdate) {
     popCard.innerHTML = ''; popCard.style.display = 'block';
     const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
     const info = document.createElement('div');
-    info.innerHTML = `<div style="font-size:14px;font-weight:900;color:#e879f9;">${b.name} <span style="font-size:11px;color:#38bdf8;">${lvl === 0 ? (unlocked ? 'Unlocked!' : 'Locked') : `Lv ${lvl}/3`}</span></div><div class="sub" style="color:#00ff9d;">✨ ${b.perk}</div><div class="sub" style="color:${unlocked ? '#34d399' : '#fb7185'};">🏆 ${b.achLabel}: <strong>${curVal.toLocaleString()} / ${b.target.toLocaleString()} (${pct}%)</strong></div>`;
+    info.innerHTML = `<div style="font-size:14px;font-weight:900;color:#e879f9;">${b.name} <span style="font-size:11px;color:#38bdf8;">${lvl === 0 ? 'Buildable!' : `Lv ${lvl}/3`}</span></div><div class="sub" style="color:#00ff9d;">✨ ${b.perk}</div><div class="sub" style="color:${unlocked ? '#34d399' : '#fb7185'};">🏆 Free Lv 1 Achievement: <strong>${b.achLabel} (${curVal.toLocaleString()}/${b.target.toLocaleString()} · ${pct}%)</strong></div>`;
     const closeX = mkBtn('✕'); closeX.addEventListener('click', () => { popCard.style.display = 'none'; desiredTargetX = 0; desiredTargetZ = 0; }); row.append(info, closeX);
-    const btn = document.createElement('button'); btn.className = 'act-btn'; btn.style.cssText = 'width:100%;margin-top:9px;padding:10px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;';
-    btn.textContent = maxed ? 'MAX MYTHIC LV ✓' : !unlocked ? `🔒 Complete Achievement First (${pct}%)` : `${lvl === 0 ? 'Construct' : `Upgrade Lv ${lvl + 1}`} · 💎 ${cost}`;
-    btn.disabled = maxed || !unlocked || state.diamonds < cost;
-    btn.addEventListener('click', () => { const res = buyMythicBuilding(b.id); if (res === 'built' || res === 'upgraded') { sfx.jackpot(); burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1], true), b.pos[1], 0x00e5ff, 30); syncBuildings(); refreshUI(); onHudUpdate(); openMythicPopup(b.id); showToast(`🌌 ${b.name} Lv ${state.mythic[b.id]} Awakened!`); } });
-    popCard.append(row, btn);
+    const btnRow = document.createElement('div'); btnRow.style.cssText = 'display:flex;gap:6px;margin-top:9px;';
+    const dBtn = document.createElement('button'); dBtn.className = 'act-btn'; dBtn.style.cssText = 'flex:1;padding:10px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;';
+    dBtn.textContent = maxed ? 'MAX MYTHIC LV ✓' : `${lvl === 0 ? 'Buy Now' : `Upgrade Lv ${lvl + 1}`} · 💎 ${cost}`; dBtn.disabled = maxed || state.diamonds < cost;
+    dBtn.addEventListener('click', () => { const res = buyMythicBuilding(b.id, false); if (res === 'built' || res === 'upgraded') { sfx.jackpot(); burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1], true), b.pos[1], 0x00e5ff, 30); syncBuildings(); refreshUI(); onHudUpdate(); openMythicPopup(b.id); showToast(`🌌 ${b.name} Lv ${state.mythic[b.id]} Awakened!`); } });
+    btnRow.appendChild(dBtn);
+    if (lvl === 0 && unlocked) {
+      const aBtn = document.createElement('button'); aBtn.className = 'act-btn'; aBtn.style.cssText = 'flex:1;padding:10px;background:linear-gradient(180deg,#00ff9d,#10b981);color:#03150e;';
+      aBtn.textContent = '🏆 Claim FREE Lv 1!';
+      aBtn.addEventListener('click', () => { if (buyMythicBuilding(b.id, true) === 'built') { sfx.jackpot(); burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1], true), b.pos[1], 0x00ff9d, 30); syncBuildings(); refreshUI(); onHudUpdate(); openMythicPopup(b.id); showToast(`🏆 Claimed ${b.name}!`); } });
+      btnRow.appendChild(aBtn);
+    }
+    popCard.append(row, btnRow);
   };
 
   const openBuildingPopup = (id) => {
@@ -552,10 +543,7 @@ export function renderIslandView(container, onHudUpdate) {
     const doBuy = (useDia) => { const res = buyColonyBuilding(b.id, useDia); if (res === 'built' || res === 'upgraded') { sfx.jackpot(); burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1], false), b.pos[1], useDia ? 0x00e5ff : 0xff85c0, 26); syncBuildings(); refreshUI(); onHudUpdate(); openBuildingPopup(b.id); showToast(res === 'built' ? `🌸 Built ${b.name}!` : `⬆️ Expanded ${b.name} to Lv ${state.colony[b.id]}!`); } };
     const gBtn = document.createElement('button'); gBtn.className = 'act-btn'; gBtn.style.cssText = 'flex:1;padding:10px 6px;font-size:12px;';
     gBtn.textContent = maxed ? 'MAX LEVEL ✓' : `${lvl === 0 ? 'Build' : `Lv ${lvl + 1}`} · ${cost.toLocaleString()}g`; gBtn.disabled = maxed || state.gold < cost; gBtn.addEventListener('click', () => doBuy(false)); btnRow.appendChild(gBtn);
-    if (!maxed) {
-      const dBtn = document.createElement('button'); dBtn.className = 'act-btn'; dBtn.style.cssText = 'padding:10px 10px;font-size:12px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;';
-      dBtn.textContent = `💎 ${dCost}`; dBtn.disabled = state.diamonds < dCost; dBtn.addEventListener('click', () => doBuy(true)); btnRow.appendChild(dBtn);
-    }
+    if (!maxed) { const dBtn = document.createElement('button'); dBtn.className = 'act-btn'; dBtn.style.cssText = 'padding:10px 10px;font-size:12px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;'; dBtn.textContent = `💎 ${dCost}`; dBtn.disabled = state.diamonds < dCost; dBtn.addEventListener('click', () => doBuy(true)); btnRow.appendChild(dBtn); }
     popCard.append(row, btnRow);
   };
 
@@ -571,7 +559,8 @@ export function renderIslandView(container, onHudUpdate) {
     const hits = raycaster.intersectObjects(clickTargets, true);
     if (!hits.length) { popCard.style.display = 'none'; desiredTargetX = 0; desiredTargetZ = 0; return; }
     let obj = hits[0].object; while (obj && !obj.userData?.type) obj = obj.parent;
-    if (obj?.userData?.type === 'chest' && chestGroup.visible) {
+    if (obj?.userData?.type === 'chloe_villa') { sfx.jackpot(); openChloeVillaCutscene(onOpenWall); }
+    else if (obj?.userData?.type === 'chest' && chestGroup.visible) {
       const bonus = 50 + getColonySummary().built * 25, gotDia = Math.random() < 0.2 ? 1 : 0;
       addGold(bonus); if (gotDia) state.diamonds += gotDia; saveState(); sfx.jackpot();
       burst3D(chestGroup.position.x, chestGroup.position.y, chestGroup.position.z, gotDia ? 0x00e5ff : 0xfde047, 22); chestGroup.visible = false;
@@ -581,14 +570,8 @@ export function renderIslandView(container, onHudUpdate) {
     else if (obj?.userData?.type === 'mythic') { sfx.coin(); openMythicPopup(obj.userData.id); }
   };
 
-  canvas.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 2) { pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); dragging = false; }
-    else if (e.touches[0]) { dragging = true; movedPx = 0; downX = lastX = e.touches[0].clientX; downY = lastY = e.touches[0].clientY; }
-  }, { passive: true });
-  canvas.addEventListener('touchmove', (e) => {
-    if (e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinchDist > 0) dist = Math.max(9.5, Math.min(29, dist - (d - pinchDist) * 0.04)); pinchDist = d; }
-    else if (dragging && e.touches[0]) { const x = e.touches[0].clientX, y = e.touches[0].clientY; movedPx += Math.hypot(x - lastX, y - lastY); yaw -= (x - lastX) * 0.009; pitch = Math.max(0.24, Math.min(1.12, pitch + (y - lastY) * 0.007)); lastX = x; lastY = y; }
-  }, { passive: true });
+  canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); dragging = false; } else if (e.touches[0]) { dragging = true; movedPx = 0; downX = lastX = e.touches[0].clientX; downY = lastY = e.touches[0].clientY; } }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => { if (e.touches.length === 2) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinchDist > 0) dist = Math.max(9.5, Math.min(29, dist - (d - pinchDist) * 0.04)); pinchDist = d; } else if (dragging && e.touches[0]) { const x = e.touches[0].clientX, y = e.touches[0].clientY; movedPx += Math.hypot(x - lastX, y - lastY); yaw -= (x - lastX) * 0.009; pitch = Math.max(0.24, Math.min(1.12, pitch + (y - lastY) * 0.007)); lastX = x; lastY = y; } }, { passive: true });
   canvas.addEventListener('touchend', () => { if (dragging && movedPx < 10) handleTap(downX, downY); dragging = false; pinchDist = 0; });
   canvas.addEventListener('mousedown', (e) => { dragging = true; movedPx = 0; downX = lastX = e.clientX; downY = lastY = e.clientY; });
   window.addEventListener('mousemove', (e) => { if (!dragging) return; movedPx += Math.hypot(e.clientX - lastX, e.clientY - lastY); yaw -= (e.clientX - lastX) * 0.009; pitch = Math.max(0.24, Math.min(1.12, pitch + (e.clientY - lastY) * 0.007)); lastX = e.clientX; lastY = e.clientY; });
@@ -604,15 +587,22 @@ export function renderIslandView(container, onHudUpdate) {
         const lvl = state.mythic[b.id] || 0, maxed = lvl >= 3, unlocked = isMythicUnlocked(b), curVal = state.stats[b.stat] || 0, pct = Math.min(100, Math.floor((curVal / b.target) * 100)), cost = mythicBuildingCost(b);
         const card = document.createElement('div'); card.className = 'card';
         const info = document.createElement('div');
-        info.innerHTML = `<div><strong>${b.name}</strong> <span style="color:${lvl ? '#00ff9d' : unlocked ? '#38bdf8' : '#fb7185'}">${lvl ? `Lv ${lvl}/3` : unlocked ? 'Ready!' : `${pct}%`}</span></div><div class="sub" style="color:#00ff9d;">${b.perk}</div><div class="sub" style="color:${unlocked ? '#34d399' : '#f43f5e'};">🏆 ${b.achLabel} (${curVal.toLocaleString()}/${b.target.toLocaleString()})</div>`;
+        info.innerHTML = `<div><strong>${b.name}</strong> <span style="color:${lvl ? '#00ff9d' : '#38bdf8'}">${lvl ? `Lv ${lvl}/3` : `💎 ${cost} or 🏆`}</span></div><div class="sub" style="color:#00ff9d;">${b.perk}</div><div class="sub" style="color:${unlocked ? '#34d399' : '#f43f5e'};">🏆 ${b.achLabel} (${curVal.toLocaleString()}/${b.target.toLocaleString()} · ${pct}%)</div>`;
+        const bWrap = document.createElement('div'); bWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;flex-shrink:0;';
         const btn = document.createElement('button'); btn.className = 'act-btn'; btn.style.cssText = 'background:linear-gradient(180deg,#38bdf8,#0284c7);color:#031520;';
-        btn.textContent = maxed ? 'MAX ✓' : !unlocked ? '🔒 Locked' : `💎 ${cost}`; btn.disabled = maxed || !unlocked || state.diamonds < cost;
-        btn.addEventListener('click', () => { const res = buyMythicBuilding(b.id); if (res === 'built' || res === 'upgraded') { sfx.jackpot(); burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1], true), b.pos[1], 0x00e5ff, 30); syncBuildings(); refreshUI(); onHudUpdate(); drawer.style.display = 'none'; desiredTargetX = b.pos[0] * 0.45; desiredTargetZ = b.pos[1] * 0.45; showToast(`🌌 Built ${b.name} Lv ${state.mythic[b.id]}!`); } });
-        card.append(info, btn); dList.appendChild(card);
+        btn.textContent = maxed ? 'MAX ✓' : `💎 ${cost}`; btn.disabled = maxed || state.diamonds < cost;
+        btn.addEventListener('click', () => { const res = buyMythicBuilding(b.id, false); if (res === 'built' || res === 'upgraded') { sfx.jackpot(); burst3D(b.pos[0], islandHeight(b.pos[0], b.pos[1], true), b.pos[1], 0x00e5ff, 30); syncBuildings(); refreshUI(); onHudUpdate(); drawer.style.display = 'none'; desiredTargetX = b.pos[0] * 0.45; desiredTargetZ = b.pos[1] * 0.45; showToast(`🌌 Built ${b.name} Lv ${state.mythic[b.id]}!`); } });
+        bWrap.appendChild(btn);
+        if (lvl === 0 && unlocked) {
+          const ab = document.createElement('button'); ab.className = 'act-btn'; ab.style.cssText = 'background:#00ff9d;color:#03150e;padding:5px 8px;font-size:11px;';
+          ab.textContent = '🏆 FREE'; ab.addEventListener('click', () => { if (buyMythicBuilding(b.id, true) === 'built') { sfx.jackpot(); syncBuildings(); refreshUI(); onHudUpdate(); drawer.style.display = 'none'; showToast(`🏆 Claimed ${b.name}!`); } });
+          bWrap.appendChild(ab);
+        }
+        card.append(info, bWrap); dList.appendChild(card);
       }
     } else {
       const sum = getColonySummary(), pending = pendingColonyGold();
-      badge.innerHTML = `🌸 ${sum.built}/${COLONY_BUILDINGS.length} Built · 👥 ${sum.pop} Pop · <span style="color:#fbbf24;">+${sum.gpm}g/m</span>`;
+      badge.innerHTML = `🌸 ${sum.built}/${COLONY_BUILDINGS.length} Built · 💖 Tap Pink Villa for Chloe!`;
       collectBtn.textContent = pending > 0 ? `💰 Collect +${pending.toLocaleString()}g` : '💰 Colony Accruing...'; collectBtn.disabled = pending <= 0;
       for (const b of COLONY_BUILDINGS) {
         const lvl = state.colony[b.id] || 0, maxed = lvl >= 5, cost = colonyBuildingCost(b), dCost = diamondCost(cost);
@@ -641,6 +631,7 @@ export function renderIslandView(container, onHudUpdate) {
     for (let i = 0; i < oceanPos.count; i++) { const ox = oceanPos.getX(i), oz = oceanPos.getZ(i); oceanPos.setY(i, oceanBaseY[i] + Math.sin(ox * 0.28 + t * 1.8) * 0.1 + Math.cos(oz * 0.25 + t * 1.4) * 0.08); }
     oceanPos.needsUpdate = true;
     if (auroraRing) auroraRing.rotation.z = t * 0.22;
+    if (chloeVilla) { const h = chloeVilla.getObjectByName('spinY'); if (h) h.rotation.y = t * 2.2; }
     swayObjects.forEach((cr, i) => { cr.rotation.z = Math.sin(t * 1.6 + i) * 0.07; });
     petals.forEach((p) => { p.m.position.x += p.sp; p.m.position.y += isCel ? p.sp * 0.4 : -p.sp * 0.55; p.m.rotation.x += 0.04; p.m.rotation.y += 0.05; if (p.m.position.y < 0.2 || p.m.position.y > 9 || p.m.position.x > 11) p.m.position.set(-10 + Math.random() * 14, isCel ? 0.8 : 5.5 + Math.random() * 2.5, (Math.random() - 0.5) * 16); });
     if (chestGroup.visible) chestGroup.rotation.y = t * 1.4;
