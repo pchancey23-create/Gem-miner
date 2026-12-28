@@ -4,9 +4,9 @@ import {
   pendingColonyGold, collectColonyGold, buyColonyBuilding, diamondCost, saveState, addGold,
   isMythicUnlocked, mythicBuildingCost, buyMythicBuilding, getMythicSummary,
   pendingMythicDiamonds, collectMythicDiamonds
-} from './economy.js?v=14';
+} from './economy.js?v=15';
 import { sfx } from './sfx.js?v=1';
-import { openChloeVillaCutscene } from './story.js?v=1';
+import { openChloeVillaCutscene } from './story.js?v=2';
 
 let islandRenderer = null;
 let islandRaf = null;
@@ -18,7 +18,7 @@ export function disposeIsland() {
 }
 
 function makeToonGradient() {
-  const data = new Uint8Array([105,108,128,255, 162,166,184,255, 220,224,236,255, 255,255,255,255]);
+  const data = new Uint8Array([108,112,135,255, 168,172,192,255, 224,228,242,255, 255,255,255,255]);
   const tex = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
   tex.minFilter = THREE.NearestFilter; tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true;
   return tex;
@@ -27,14 +27,14 @@ function makeToonGradient() {
 function makeGrassTexture(celestial = false) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = celestial ? '#312e81' : '#2fd65b'; ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 480; i++) {
-    ctx.fillStyle = celestial ? (Math.random() < 0.5 ? 'rgba(56,189,248,0.35)' : 'rgba(217,70,239,0.3)') : (Math.random() < 0.65 ? 'rgba(22,163,74,0.45)' : 'rgba(134,239,172,0.45)');
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 7);
+  ctx.fillStyle = celestial ? '#2e2b7a' : '#2dd65b'; ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 550; i++) {
+    ctx.fillStyle = celestial ? (Math.random() < 0.5 ? 'rgba(56,189,248,0.38)' : 'rgba(217,70,239,0.32)') : (Math.random() < 0.65 ? 'rgba(22,163,74,0.45)' : 'rgba(134,239,172,0.5)');
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 8);
   }
-  for (let i = 0; i < 55; i++) {
+  for (let i = 0; i < 65; i++) {
     ctx.fillStyle = celestial ? '#fde047' : (Math.random() < 0.5 ? '#ff99cc' : '#fef08a');
-    ctx.beginPath(); ctx.arc(Math.random() * 256, Math.random() * 256, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(Math.random() * 256, Math.random() * 256, 2.4, 0, Math.PI * 2); ctx.fill();
   }
   const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(7, 7); tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -43,7 +43,7 @@ function makeGrassTexture(celestial = false) {
 function makeRoofTileTexture(hexStr) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 128;
   const ctx = c.getContext('2d'); ctx.fillStyle = hexStr; ctx.fillRect(0, 0, 128, 128);
-  ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 3;
   for (let y = 0; y < 128; y += 16) {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
     for (let x = (y % 32 === 0 ? 0 : 8); x < 128; x += 16) { ctx.beginPath(); ctx.arc(x, y + 8, 8, 0, Math.PI); ctx.stroke(); }
@@ -136,10 +136,19 @@ function makeStoneLantern(toonGrad, windowMats) {
   g.add(post, box, roof); return g;
 }
 
+function makeAnimeCloud() {
+  const g = new THREE.Group();
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82 });
+  [[0,0,0,1.6],[-1.3,-0.15,0.2,1.1],[1.4,-0.1,-0.15,1.2],[0.3,0.45,0.2,1.0]].forEach(([x,y,z,r]) => {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); p.position.set(x, y, z); p.scale.set(1.2, 0.62, 0.9); g.add(p);
+  });
+  return g;
+}
+
 function buildAnimeStructure(id, lvl, toonGrad, shojiTex, roofRedTex, roofBlueTex, roofGoldTex, windowMats) {
   const g = new THREE.Group();
   const toon = (c, em = 0x000000, ei = 0.55, map = null) => new THREE.MeshToonMaterial({ color: c, gradientMap: toonGrad, map, emissive: em, emissiveIntensity: em ? ei : 0 });
-  const metal = (c, em = 0x000000, ei = 0.4) => new THREE.MeshStandardMaterial({ color: c, emissive: em, emissiveIntensity: em ? ei : 0, metalness: 0.78, roughness: 0.22 });
+  const metal = (c, em = 0x000000, ei = 0.4) => new THREE.MeshPhysicalMaterial({ color: c, emissive: em, emissiveIntensity: em ? ei : 0, metalness: 0.78, roughness: 0.18, clearcoat: 0.5 });
   const winMat = new THREE.MeshStandardMaterial({ map: shojiTex, emissive: 0xffbe0b, emissiveIntensity: 0.48, roughness: 0.22 });
   windowMats.push(winMat);
   const redRoof = toon(0xffffff, 0x000000, 0, roofRedTex), blueRoof = toon(0xffffff, 0x000000, 0, roofBlueTex), goldRoof = toon(0xffffff, 0xf59e0b, 0.35, roofGoldTex);
@@ -207,7 +216,7 @@ function buildAnimeStructure(id, lvl, toonGrad, shojiTex, roofRedTex, roofBlueTe
       break;
     case 'farm': {
       add(new THREE.BoxGeometry(1.32, 0.22, 0.92), toon(0x78716c), 0, 0.28, 0);
-      const glass = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.5, metalness: 0.25, roughness: 0.1 });
+      const glass = new THREE.MeshPhysicalMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.52, metalness: 0.25, roughness: 0.08, clearcoat: 1.0 });
       add(new THREE.CylinderGeometry(0.46, 0.46, 1.22, 16, 1, false, 0, Math.PI), glass, 0, 0.4, 0, 0, 0, Math.PI / 2);
       [-0.22, 0.22].forEach((rz) => add(new THREE.BoxGeometry(1.02, 0.18, 0.22), toon(0x22c55e, 0x16a34a, 0.3), 0, 0.46, rz));
       add(new THREE.BoxGeometry(0.5, 0.04, 0.04), metal(0x38bdf8), 0, 0.92, 0).name = 'spinY';
@@ -306,9 +315,9 @@ function buildAnimeStructure(id, lvl, toonGrad, shojiTex, roofRedTex, roofBlueTe
 
 function buildMythicMonument(id, lvl, toonGrad, roofGoldTex) {
   const g = new THREE.Group();
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.18 });
+  const goldMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.45, metalness: 0.88, roughness: 0.15, clearcoat: 0.6 });
   const crysCol = id === 'm_dragon' ? 0xff2e63 : id === 'm_breaker' ? 0xff7b00 : id === 'm_astral' ? 0x00e5ff : id === 'm_chronos' ? 0xd946ef : 0x38bdf8;
-  const crysMat = new THREE.MeshStandardMaterial({ color: crysCol, emissive: crysCol, emissiveIntensity: 1.0, metalness: 0.4, roughness: 0.1 });
+  const crysMat = new THREE.MeshPhysicalMaterial({ color: crysCol, emissive: crysCol, emissiveIntensity: 1.1, metalness: 0.4, roughness: 0.08, clearcoat: 1.0 });
   const darkMarble = new THREE.MeshToonMaterial({ color: 0x1e1b4b, gradientMap: toonGrad });
 
   const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, 0.34, 8), darkMarble); dais.position.y = 0.17;
@@ -374,44 +383,53 @@ export function renderIslandView(container, onHudUpdate, onOpenWall = null) {
 
   const scene = new THREE.Scene();
   const skyModes = isCel
-    ? [{ icon: '🌌', top: '#090524', mid: '#3b0764', bot: '#0284c7', fog: 0x1e1b4b, sunCol: 0x7dd3fc, sunInt: 1.85, hemiSky: 0xe879f9, hemiGnd: 0x38bdf8, hemiInt: 1.15, winEm: 1.3 },
-       { icon: '✨', top: '#1e1b4b', mid: '#7e22ce', bot: '#fde047', fog: 0x3b0764, sunCol: 0xfde047, sunInt: 2.0, hemiSky: 0xfef08a, hemiGnd: 0x6366f1, hemiInt: 1.2, winEm: 1.5 }]
-    : [{ icon: '☀️', top: '#0284c7', mid: '#38bdf8', bot: '#fef9c3', fog: 0x7dd3fc, sunCol: 0xffffff, sunInt: 1.95, hemiSky: 0xe0f2fe, hemiGnd: 0xfef08a, hemiInt: 1.18, winEm: 0.45 },
-       { icon: '🌅', top: '#4c1d95', mid: '#ff5e7e', bot: '#fde047', fog: 0xffb3c6, sunCol: 0xffe4b5, sunInt: 1.7, hemiSky: 0xff8fa3, hemiGnd: 0x92400e, hemiInt: 0.95, winEm: 1.0 },
-       { icon: '🌙', top: '#090d24', mid: '#1e1b4b', bot: '#312e81', fog: 0x1e1b4b, sunCol: 0xbae6fd, sunInt: 0.95, hemiSky: 0x6366f1, hemiGnd: 0x1e293b, hemiInt: 0.85, winEm: 1.65 }];
+    ? [{ icon: '🌌', top: '#090524', mid: '#3b0764', bot: '#0284c7', fog: 0x1e1b4b, sunCol: 0x7dd3fc, sunInt: 1.9, hemiSky: 0xe879f9, hemiGnd: 0x38bdf8, hemiInt: 1.2, winEm: 1.3 },
+       { icon: '✨', top: '#1e1b4b', mid: '#7e22ce', bot: '#fde047', fog: 0x3b0764, sunCol: 0xfde047, sunInt: 2.1, hemiSky: 0xfef08a, hemiGnd: 0x6366f1, hemiInt: 1.25, winEm: 1.5 }]
+    : [{ icon: '☀️', top: '#0284c7', mid: '#38bdf8', bot: '#fef9c3', fog: 0x7dd3fc, sunCol: 0xffffff, sunInt: 2.0, hemiSky: 0xe0f2fe, hemiGnd: 0xfef08a, hemiInt: 1.22, winEm: 0.45 },
+       { icon: '🌅', top: '#4c1d95', mid: '#ff5e7e', bot: '#fde047', fog: 0xffb3c6, sunCol: 0xffe4b5, sunInt: 1.75, hemiSky: 0xff8fa3, hemiGnd: 0x92400e, hemiInt: 0.98, winEm: 1.0 },
+       { icon: '🌙', top: '#090d24', mid: '#1e1b4b', bot: '#312e81', fog: 0x1e1b4b, sunCol: 0xbae6fd, sunInt: 1.0, hemiSky: 0x6366f1, hemiGnd: 0x1e293b, hemiInt: 0.88, winEm: 1.7 }];
   let skyIdx = 0;
-  const skyDomeMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide }); scene.add(new THREE.Mesh(new THREE.SphereGeometry(75, 24, 16), skyDomeMat));
+  const skyDomeMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide }); scene.add(new THREE.Mesh(new THREE.SphereGeometry(78, 28, 18), skyDomeMat));
 
   const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 160);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3; islandRenderer = renderer;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.32; islandRenderer = renderer;
 
   const resize = () => { const w = wrap.clientWidth || window.innerWidth, h = wrap.clientHeight || 460; camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); renderer.setSize(w, h, false); };
   resize();
 
-  const hemi = new THREE.HemisphereLight(0xe0f2fe, 0xfef08a, 1.15); scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(16, 24, 14); sun.castShadow = true;
+  const hemi = new THREE.HemisphereLight(0xe0f2fe, 0xfef08a, 1.2); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(16, 24, 14); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -16; sun.shadow.camera.right = 16; sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16; scene.add(sun);
-  const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(2.6, 16, 16), new THREE.MeshBasicMaterial({ color: isCel ? 0xe879f9 : 0xfef08a })); sunOrb.position.set(24, 24, -36); scene.add(sunOrb);
+  const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(2.8, 18, 18), new THREE.MeshBasicMaterial({ color: isCel ? 0xe879f9 : 0xfef08a })); sunOrb.position.set(24, 24, -36); scene.add(sunOrb);
+
+  const clouds = [];
+  if (!isCel) {
+    for (let i = 0; i < 6; i++) {
+      const cl = makeAnimeCloud();
+      cl.position.set(-28 + i * 11, 11 + (i % 3) * 2.5, -18 + (i % 2) * 26);
+      scene.add(cl); clouds.push(cl);
+    }
+  }
 
   const windowMats = [];
   const applySky = () => {
     const s = skyModes[skyIdx]; skyBtn.textContent = s.icon;
     skyDomeMat.map = makeSkyDome(s.top, s.mid, s.bot); skyDomeMat.needsUpdate = true;
-    scene.fog = new THREE.FogExp2(s.fog, 0.0085); sun.color.setHex(s.sunCol); sun.intensity = s.sunInt;
+    scene.fog = new THREE.FogExp2(s.fog, 0.008); sun.color.setHex(s.sunCol); sun.intensity = s.sunInt;
     hemi.color.setHex(s.hemiSky); hemi.groundColor.setHex(s.hemiGnd); hemi.intensity = s.hemiInt;
     windowMats.forEach((m) => { m.emissiveIntensity = s.winEm; });
   };
   skyBtn.addEventListener('click', () => { skyIdx = (skyIdx + 1) % skyModes.length; applySky(); });
 
-  const oceanGeo = new THREE.PlaneGeometry(120, 120, 40, 40); oceanGeo.rotateX(-Math.PI / 2);
+  const oceanGeo = new THREE.PlaneGeometry(120, 120, 44, 44); oceanGeo.rotateX(-Math.PI / 2);
   const oceanPos = oceanGeo.attributes.position, oceanBaseY = new Float32Array(oceanPos.count);
   for (let i = 0; i < oceanPos.count; i++) oceanBaseY[i] = oceanPos.getY(i);
-  const ocean = new THREE.Mesh(oceanGeo, new THREE.MeshStandardMaterial({ color: isCel ? 0x1e1b4b : 0x00a8ff, emissive: isCel ? 0x3b0764 : 0x0066aa, emissiveIntensity: isCel ? 0.55 : 0.25, metalness: 0.35, roughness: 0.2 }));
+  const ocean = new THREE.Mesh(oceanGeo, new THREE.MeshPhysicalMaterial({ color: isCel ? 0x1e1b4b : 0x00a8ff, emissive: isCel ? 0x3b0764 : 0x005599, emissiveIntensity: isCel ? 0.55 : 0.25, metalness: 0.35, roughness: 0.12, clearcoat: 0.9 }));
   ocean.position.y = isCel ? -2.4 : -0.18; ocean.receiveShadow = true; scene.add(ocean);
 
-  const terrGeo = new THREE.PlaneGeometry(24, 24, 62, 62); terrGeo.rotateX(-Math.PI / 2);
+  const terrGeo = new THREE.PlaneGeometry(24, 24, 64, 64); terrGeo.rotateX(-Math.PI / 2);
   const tPos = terrGeo.attributes.position, colors = [];
   const cDeep = new THREE.Color(isCel ? 0x38bdf8 : 0x00f5ff), cSand = new THREE.Color(isCel ? 0xe879f9 : 0xffe985), cGrass = new THREE.Color(isCel ? 0x6366f1 : 0xffffff), cRock = new THREE.Color(isCel ? 0xfde047 : 0x94a3b8);
   for (let i = 0; i < tPos.count; i++) {
@@ -422,29 +440,39 @@ export function renderIslandView(container, onHudUpdate, onOpenWall = null) {
   const terrain = new THREE.Mesh(terrGeo, new THREE.MeshToonMaterial({ map: grassTex, vertexColors: true, gradientMap: toonGrad }));
   terrain.receiveShadow = true; terrain.castShadow = true; scene.add(terrain);
 
-  let auroraRing = null, chloeVilla = null;
+  let auroraRing = null, chloeVilla = null, sailBoat = null;
   if (isCel) {
     const under = new THREE.Mesh(new THREE.ConeGeometry(9.0, 6.5, 16), new THREE.MeshToonMaterial({ color: 0x1e1b4b, gradientMap: toonGrad })); under.rotation.x = Math.PI; under.position.y = -3.4; scene.add(under);
-    auroraRing = new THREE.Mesh(new THREE.TorusGeometry(11.6, 0.14, 10, 64), new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.72 })); auroraRing.rotation.x = Math.PI / 2.2; auroraRing.position.y = 1.6; scene.add(auroraRing);
+    auroraRing = new THREE.Mesh(new THREE.TorusGeometry(11.6, 0.14, 10, 64), new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.75 })); auroraRing.rotation.x = Math.PI / 2.2; auroraRing.position.y = 1.6; scene.add(auroraRing);
   } else {
-    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.75, 0.08, 24), new THREE.MeshToonMaterial({ color: 0xd6d3d1, gradientMap: toonGrad })); plaza.position.set(0, islandHeight(0, 0) + 0.02, 0.4); scene.add(plaza);
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.85, 0.08, 28), new THREE.MeshToonMaterial({ color: 0xe7e5e4, gradientMap: toonGrad })); plaza.position.set(0, islandHeight(0, 0) + 0.02, 0.4); scene.add(plaza);
+    const foam = new THREE.Mesh(new THREE.RingGeometry(9.2, 10.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.35, side: THREE.DoubleSide })); foam.position.y = -0.12; scene.add(foam);
 
-    // Chloe's Pink Villa — tap to step inside and flirt with Chloe!
     chloeVilla = new THREE.Group();
     const vx = 1.85, vz = 0.75, vy = islandHeight(vx, vz, false);
     chloeVilla.position.set(vx, vy, vz);
-    const vBase = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.12, 0.22, 14), new THREE.MeshToonMaterial({ color: 0xfbcfe8, gradientMap: toonGrad })); vBase.position.y = 0.06;
-    const vWall = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.84, 0.96), new THREE.MeshToonMaterial({ color: 0xff85c0, gradientMap: toonGrad })); vWall.position.y = 0.58;
-    const vRoof = new THREE.Mesh(makeCurvedRoofGeo(1.06, 0.52), new THREE.MeshToonMaterial({ color: 0xff2e63, gradientMap: toonGrad })); vRoof.position.y = 1.0; vRoof.rotation.y = Math.PI / 4;
-    const vDoor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.06), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xffbe0b, emissiveIntensity: 0.7 })); vDoor.position.set(0, 0.42, 0.49);
-    const vHeart = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: 0xff4da6, emissive: 0xff2e63, emissiveIntensity: 1.35 })); vHeart.position.y = 1.9; vHeart.name = 'spinY';
-    chloeVilla.add(vBase, vWall, vRoof, vDoor, vHeart);
+    const vBase = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.24, 0.24, 18), new THREE.MeshToonMaterial({ color: 0xfbcfe8, gradientMap: toonGrad })); vBase.position.y = 0.06;
+    const vWall = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.96, 1.02), new THREE.MeshToonMaterial({ color: 0xff85c0, gradientMap: toonGrad })); vWall.position.y = 0.64; vWall.castShadow = true;
+    const vBalc = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.1, 0.42), new THREE.MeshToonMaterial({ color: 0xfff1f2, gradientMap: toonGrad })); vBalc.position.set(0, 0.88, 0.65);
+    const vRoof = new THREE.Mesh(makeCurvedRoofGeo(1.18, 0.56), new THREE.MeshToonMaterial({ color: 0xff2e63, gradientMap: toonGrad })); vRoof.position.y = 1.12; vRoof.rotation.y = Math.PI / 4;
+    const vDoor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.52, 0.06), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xffbe0b, emissiveIntensity: 0.75 })); vDoor.position.set(0, 0.44, 0.52);
+    const miniDress = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 10), new THREE.MeshStandardMaterial({ color: 0xff2e93, emissive: 0xff2e93, emissiveIntensity: 0.25 })); miniDress.position.set(0, 1.1, 0.68);
+    const miniHead = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), new THREE.MeshStandardMaterial({ color: 0xffe0c8 })); miniHead.position.set(0, 1.36, 0.68);
+    const miniHair = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfde047 })); miniHair.position.set(0, 1.38, 0.64);
+    const vHeart = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), new THREE.MeshPhysicalMaterial({ color: 0xff4da6, emissive: 0xff2e63, emissiveIntensity: 1.45, clearcoat: 1.0 })); vHeart.position.y = 2.05; vHeart.name = 'spinY';
+    chloeVilla.add(vBase, vWall, vBalc, vRoof, vDoor, miniDress, miniHead, miniHair, vHeart);
     chloeVilla.userData = { type: 'chloe_villa' };
     scene.add(chloeVilla);
 
     const torii = makeToriiGate(toonGrad); torii.position.set(6.4, islandHeight(6.4, 2.8) - 0.04, 2.8); torii.rotation.y = Math.PI / 2; scene.add(torii);
     const dock = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.18, 0.96), new THREE.MeshToonMaterial({ color: 0xb45309, gradientMap: toonGrad })); dock.position.set(9.5, 0.16, 2.2); dock.castShadow = true; scene.add(dock);
-    const waterfall = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.8), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.88 })); waterfall.position.set(1.6, 1.55, -5.8); waterfall.rotation.x = -0.35; scene.add(waterfall);
+    sailBoat = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.32, 0.56), new THREE.MeshToonMaterial({ color: 0x92400e, gradientMap: toonGrad }));
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.25, 8), new THREE.MeshToonMaterial({ color: 0xfef3c7, gradientMap: toonGrad })); mast.position.y = 0.65;
+    const sail = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.05, 3), new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: toonGrad })); sail.position.set(0.12, 0.72, 0); sail.scale.set(0.18, 1, 1);
+    sailBoat.add(hull, mast, sail); sailBoat.position.set(12.2, 0.05, 4.2); scene.add(sailBoat);
+
+    const waterfall = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 2.85), new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.88 })); waterfall.position.set(1.6, 1.55, -5.8); waterfall.rotation.x = -0.35; scene.add(waterfall);
   }
 
   const swayObjects = [];
@@ -630,6 +658,8 @@ export function renderIslandView(container, onHudUpdate, onOpenWall = null) {
     if (!dragging && popCard.style.display === 'none') yaw += 0.0018;
     for (let i = 0; i < oceanPos.count; i++) { const ox = oceanPos.getX(i), oz = oceanPos.getZ(i); oceanPos.setY(i, oceanBaseY[i] + Math.sin(ox * 0.28 + t * 1.8) * 0.1 + Math.cos(oz * 0.25 + t * 1.4) * 0.08); }
     oceanPos.needsUpdate = true;
+    clouds.forEach((cl) => { cl.position.x += 0.015; if (cl.position.x > 34) cl.position.x = -34; });
+    if (sailBoat) { sailBoat.position.y = 0.05 + Math.sin(t * 2.1) * 0.08; sailBoat.rotation.z = Math.sin(t * 1.7) * 0.06; }
     if (auroraRing) auroraRing.rotation.z = t * 0.22;
     if (chloeVilla) { const h = chloeVilla.getObjectByName('spinY'); if (h) h.rotation.y = t * 2.2; }
     swayObjects.forEach((cr, i) => { cr.rotation.z = Math.sin(t * 1.6 + i) * 0.07; });
