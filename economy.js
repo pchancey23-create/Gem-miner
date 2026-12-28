@@ -25,16 +25,16 @@ export const MINES = [
 
 // 7 Miner Skins — unlocked automatically by building & upgrading your Colony Island!
 export const MINERS = [
-  { name: 'Rookie Prospector',  req: null,                     spd: 1.0,  gems: 1.0,  hp: 0,   vis: 0,   suit: '#2563eb', sleeve: '#dc2626', hat: '#facc15', aura: null },
-  { name: 'Ironclad Excavator', req: { id: 'forge', lvl: 1 },  spd: 1.25, gems: 1.2,  hp: 25,  vis: 0.3, suit: '#64748b', sleeve: '#334155', hat: '#ff7b00', aura: null },
-  { name: 'Emerald Ranger',     req: { id: 'lumber', lvl: 2 }, spd: 1.5,  gems: 1.45, hp: 55,  vis: 0.7, suit: '#059669', sleeve: '#047857', hat: '#00ff9d', aura: 'rgba(0,255,157,0.32)' },
-  { name: 'Crimson Exo-Miner',  req: { id: 'forge', lvl: 4 },  spd: 1.85, gems: 1.8,  hp: 95,  vis: 1.1, suit: '#e11d48', sleeve: '#18181b', hat: '#ff2e63', aura: 'rgba(255,46,99,0.35)' },
-  { name: 'Diamond Cyborg',     req: { id: 'refinery', lvl: 3 }, spd: 2.3, gems: 2.25, hp: 150, vis: 1.6, suit: '#0284c7', sleeve: '#0f172a', hat: '#00e5ff', aura: 'rgba(0,229,255,0.38)' },
-  { name: 'Uranium Titan',      req: { id: 'spaceport', lvl: 2 }, spd: 2.9, gems: 2.85, hp: 220, vis: 2.1, suit: '#3f6212', sleeve: '#111827', hat: '#a3ff00', aura: 'rgba(163,255,0,0.42)' },
-  { name: 'Golden Shogun',      req: { id: 'citadel', lvl: 1 }, spd: 3.5,  gems: 3.5,  hp: 320, vis: 2.8, suit: '#b45309', sleeve: '#1e1b4b', hat: '#fde047', aura: 'rgba(253,224,71,0.48)' }
+  { name: 'Rookie Prospector',  req: null,                       spd: 1.0,  gems: 1.0,  hp: 0,   vis: 0,   suit: '#2563eb', sleeve: '#dc2626', hat: '#facc15', aura: null },
+  { name: 'Ironclad Excavator', req: { id: 'forge', lvl: 1 },    spd: 1.25, gems: 1.2,  hp: 25,  vis: 0.3, suit: '#64748b', sleeve: '#334155', hat: '#ff7b00', aura: null },
+  { name: 'Emerald Ranger',     req: { id: 'lumber', lvl: 2 },   spd: 1.5,  gems: 1.45, hp: 55,  vis: 0.7, suit: '#059669', sleeve: '#047857', hat: '#00ff9d', aura: 'rgba(0,255,157,0.32)' },
+  { name: 'Crimson Exo-Miner',  req: { id: 'forge', lvl: 4 },    spd: 1.85, gems: 1.8,  hp: 95,  vis: 1.1, suit: '#e11d48', sleeve: '#18181b', hat: '#ff2e63', aura: 'rgba(255,46,99,0.35)' },
+  { name: 'Diamond Cyborg',     req: { id: 'refinery', lvl: 3 }, spd: 2.3,  gems: 2.25, hp: 150, vis: 1.6, suit: '#0284c7', sleeve: '#0f172a', hat: '#00e5ff', aura: 'rgba(0,229,255,0.38)' },
+  { name: 'Uranium Titan',      req: { id: 'spaceport', lvl: 2 },spd: 2.9,  gems: 2.85, hp: 220, vis: 2.1, suit: '#3f6212', sleeve: '#111827', hat: '#a3ff00', aura: 'rgba(163,255,0,0.42)' },
+  { name: 'Golden Shogun',      req: { id: 'citadel', lvl: 1 },  spd: 3.5,  gems: 3.5,  hp: 320, vis: 2.8, suit: '#b45309', sleeve: '#1e1b4b', hat: '#fde047', aura: 'rgba(253,224,71,0.48)' }
 ];
 
-// 20 3D Anime Colony Island Buildings — upgrade equipment, unlock Miner Skins, unlock Lab Research & grant Perks!
+// 20 3D Anime Colony Island Buildings
 export const COLONY_BUILDINGS = [
   { id: 'camp',       name: 'Campfire & Tents',   cat: 'Housing',   cost: 2000,   pos: [-3.8, -1.8], gpm: 4,   pop: 6,  spd: 0,    sell: 0,    hp: 10, gem: 0,    perk: '+10 Max HP/lv · Starter Colony', desc: 'Warm starter camp for your first colonists' },
   { id: 'lumber',     name: 'Lumber Mill',        cat: 'Industry',  cost: 2400,   pos: [-5.4,  1.2], gpm: 5,   pop: 5,  spd: 0.06, sell: 0,    hp: 10, gem: 0,    perk: '+1 Boots Lv/lv · Lv2 Emerald Skin', desc: 'Upgrades Boots speed & unlocks Emerald Ranger at Lv 2' },
@@ -47,7 +47,7 @@ export const COLONY_BUILDINGS = [
   { id: 'wind',       name: 'Wind Turbine Array', cat: 'Power',     cost: 7000,   pos: [ 5.8, -4.5], gpm: 14,  pop: 5,  spd: 0.10, sell: 0,    hp: 0,  gem: 0,    perk: '+10% Mine & Drill Speed/lv', desc: 'Clean wind power accelerating mining gear' },
   { id: 'lighthouse', name: 'Harbor Lighthouse',  cat: 'Amenity',   cost: 8400,   pos: [ 7.6,  5.2], gpm: 16,  pop: 10, spd: 0,    sell: 0.08, hp: 10, gem: 0,    perk: '+1 Helmet Light Lv/lv · +8% Sell', desc: 'Upgrades 3D Headlamp visibility & harbor trade' },
   { id: 'clinic',     name: 'Colony Clinic',      cat: 'Amenity',   cost: 10000,  pos: [ 1.2,  4.4], gpm: 12,  pop: 20, spd: 0,    sell: 0,    hp: 35, gem: 0,    perk: '+2 HP/sec Mine Regen per lv!', desc: 'Heals your miner continuously underground' },
-  { id: 'saloon',     name: 'Tavern & Izakaya',   cat: 'Leisure',   cost: 12000,  pos: [-0.8,  5.8], gpm: 22,  pop: 26, spd: 0,    sell: 0.05, hp: 0,  gem: 0,    perk: '+10% Casino Luck & +22g/m', desc: 'Lively lantern tavern boosting morale & income' },
+  { id: 'saloon',     name: 'Tavern & Izakaya',   cat: 'Leisure',   cost: 12000,  pos: [-0.8,  5.8], gpm: 22,  pop: 26, spd: 0,    sell: 0.05, hp: 0,  gem: 0,    perk: '+10% Casino Luck & Payouts/lv!', desc: 'Boosts Casino win odds & payouts across Slots, Wheel & Blackjack' },
   { id: 'refinery',   name: 'Gem Refinery',       cat: 'Industry',  cost: 15000,  pos: [ 5.2, -1.4], gpm: 24,  pop: 12, spd: 0,    sell: 0.14, hp: 0,  gem: 0.10, perk: '+6% Gem Quality Upgrade · Lv3 Cyborg', desc: 'Upgrades raw gems & unlocks Diamond Cyborg at Lv 3' },
   { id: 'fort',       name: 'Samurai Watchtower', cat: 'Defense',   cost: 18000,  pos: [-5.6,  4.6], gpm: 18,  pop: 16, spd: 0.12, sell: 0,    hp: 40, gem: 0,    perk: '-8% Monster/Boss Damage Taken/lv', desc: 'Armors your miner against cavern ambushes' },
   { id: 'solar',      name: 'Solar Power Plant',  cat: 'Power',     cost: 22000,  pos: [ 3.2, -5.8], gpm: 30,  pop: 10, spd: 0.14, sell: 0,    hp: 0,  gem: 0,    perk: '+14% Mine Speed & +30g/m', desc: 'High-output grid powering deep drills' },
@@ -56,6 +56,18 @@ export const COLONY_BUILDINGS = [
   { id: 'palace',     name: 'Grand Casino Palace',cat: 'Leisure',   cost: 64000,  pos: [ 6.2,  1.6], gpm: 88,  pop: 55, spd: 0,    sell: 0.20, hp: 0,  gem: 0,    perk: '+88g/m & +20% Sell Gold', desc: 'Vegas flagship pouring gold into your treasury' },
   { id: 'spaceport',  name: 'Colony Spaceport',   cat: 'Science',   cost: 90000,  pos: [-7.2, -4.4], gpm: 130, pop: 45, spd: 0.18, sell: 0,    hp: 0,  gem: 0.22, perk: '+2% 💎 Diamond Drop · Lv2 Titan Skin', desc: 'Boosts rare 💎 drops & unlocks Uranium Titan at Lv 2' },
   { id: 'citadel',    name: 'Pagoda Citadel',     cat: 'Landmark',  cost: 130000, pos: [ 0.0, -0.4], gpm: 210, pop: 90, spd: 0.24, sell: 0.28, hp: 80, gem: 0.28, perk: 'Lv1 Golden Shogun Skin · Massive Buffs', desc: 'Ultimate golden castle unlocking the Shogun Skin!' }
+];
+
+// 8 Super-Powerful Mythic Buildings on Island #2 (Celestial Dragon Isle) — DIAMONDS ONLY + EPIC ACHIEVEMENTS!
+export const MYTHIC_BUILDINGS = [
+  { id: 'm_dragon',   name: '🐉 Dragon Slayer Citadel', diaCost: 250, pos: [-4.8, -2.6], stat: 'enemiesSlain', target: 10001,    achLabel: 'Slay 10,001 Monsters',         perk: '+200% Combat DPS & +100% Boss Gold per lv!' },
+  { id: 'm_breaker',  name: '🌋 World-Breaker Core',    diaCost: 300, pos: [ 4.8, -2.6], stat: 'rocksMined',   target: 50000,    achLabel: 'Mine 50,000 Rocks',            perk: '+150% Mine Speed & 2× Motherlode Spawns!' },
+  { id: 'm_astral',   name: '💎 Astral Diamond Forge',  diaCost: 400, pos: [ 0.0, -5.4], stat: 'motherlodes',  target: 1500,     achLabel: 'Crack 1,500 Motherlodes',      perk: '+15% 💎 Drop Chance & +2 💎/hr Passive per lv!' },
+  { id: 'm_titan',    name: '👑 Titan Throne Hall',     diaCost: 350, pos: [-5.2,  3.0], stat: 'bossesBeaten', target: 250,      achLabel: 'Defeat 250 Mine Bosses',       perk: '+500 Max HP, +15 HP/s Regen & -35% Damage!' },
+  { id: 'm_spire',    name: '🎰 Imperial Golden Spire', diaCost: 200, pos: [ 5.2,  3.0], stat: 'casinoSpins',  target: 1000,     achLabel: 'Play 1,000 Casino Games',      perk: '+50% Casino Luck & 2× Casino Jackpots!' },
+  { id: 'm_vault',    name: '🗝️ Vault of Eternity',     diaCost: 220, pos: [-2.4,  5.2], stat: 'vaultsOpened', target: 500,      achLabel: 'Unlock 500 Mine Vault Doors',  perk: '+3 Free Keys/Floor & +100% Gem Yield/lv!' },
+  { id: 'm_chronos',  name: '🌌 Chronos Warp Gate',     diaCost: 450, pos: [ 2.4,  5.2], stat: 'floorsCleared',target: 1000,     achLabel: 'Clear 1,000 Mine Floors',      perk: '+100% Move Speed, +5 Light & 3× Colony Gold!' },
+  { id: 'm_shogun',   name: '⛩️ Celestial Shogun Keep', diaCost: 600, pos: [ 0.0,  0.0], stat: 'goldEarned',   target: 10000000, achLabel: 'Earn 10,000,000 Lifetime Gold',perk: '3× Sell Gold, +100% All Stats & +1,500g/m!' }
 ];
 
 // 10 Fun Laboratory Research Projects (cost Gold OR 1% in Diamonds!)
@@ -73,14 +85,14 @@ export const RESEARCH_TECHS = [
 ];
 
 export const SHOP_ITEMS = [
-  { id: 'dia_50',       name: '💎 50 Diamond Pouch',    desc: 'Instant +50 💎 Diamonds (1% pricing everywhere!)', price: '$0.99',  type: 'diamonds', amount: 50 },
-  { id: 'dia_150',      name: '💎 150 Diamond Chest',   desc: 'Instant +150 💎 Diamonds (Best Starter Value)',    price: '$2.49',  type: 'diamonds', amount: 150 },
-  { id: 'dia_500',      name: '💎 500 Diamond Vault',   desc: 'Instant +500 💎 Diamonds (Build Colony Fast!)',    price: '$6.99',  type: 'diamonds', amount: 500 },
-  { id: 'dia_1500',     name: '💎 1,500 Imperial Crate',desc: 'Instant +1,500 💎 Diamonds (Max Empire Bundle)',   price: '$14.99', type: 'diamonds', amount: 1500 },
-  { id: 'starter_pack', name: '⭐ Starter Pack',        desc: '500 Gold + 25 💎 + 5m Speed Boost',                price: '$1.99',  type: 'starter',  once: true },
-  { id: 'vip_pass',     name: '👑 VIP Pass',            desc: 'Permanent 2× Sell Gold + No Knockout Loss',        price: '$3.99',  type: 'vip',      once: true },
-  { id: 'light_drone',  name: '🤖 Companion Drone',     desc: 'Follows you, +1.5 light & +15% mine speed',        price: '$2.99',  type: 'drone',    once: true },
-  { id: 'boost_spd',    name: '2× Speed Boost (3m)',    desc: 'Double mine & move speed for 3 min',               price: '$0.99',  type: 'speed',    mins: 3 }
+  { id: 'dia_50',       name: '💎 50 Diamond Pouch',    desc: 'Instant +50 💎 Diamonds (1% pricing + Mythic Isle!)', price: '$0.99',  type: 'diamonds', amount: 50 },
+  { id: 'dia_150',      name: '💎 150 Diamond Chest',   desc: 'Instant +150 💎 Diamonds (Best Starter Value)',       price: '$2.49',  type: 'diamonds', amount: 150 },
+  { id: 'dia_500',      name: '💎 500 Diamond Vault',   desc: 'Instant +500 💎 Diamonds (Build Mythic Wonders!)',    price: '$6.99',  type: 'diamonds', amount: 500 },
+  { id: 'dia_1500',     name: '💎 1,500 Imperial Crate',desc: 'Instant +1,500 💎 Diamonds (Max Empire Bundle)',      price: '$14.99', type: 'diamonds', amount: 1500 },
+  { id: 'starter_pack', name: '⭐ Starter Pack',        desc: '500 Gold + 25 💎 + 5m Speed Boost',                   price: '$1.99',  type: 'starter',  once: true },
+  { id: 'vip_pass',     name: '👑 VIP Pass',            desc: 'Permanent 2× Sell Gold + No Knockout Loss',           price: '$3.99',  type: 'vip',      once: true },
+  { id: 'light_drone',  name: '🤖 Companion Drone',     desc: 'Follows you, +1.5 light & +15% mine speed',           price: '$2.99',  type: 'drone',    once: true },
+  { id: 'boost_spd',    name: '2× Speed Boost (3m)',    desc: 'Double mine & move speed for 3 min',                  price: '$0.99',  type: 'speed',    mins: 3 }
 ];
 
 export const BOUNTIES = [
@@ -104,12 +116,14 @@ const DEFAULT_STATE = {
   unlockedMiners: [0],
   currentMiner: 0,
   colony: {},
+  mythic: {},
   research: [],
   lastColonyCollect: Date.now(),
+  lastDiamondCollect: Date.now(),
   boosts: { speedUntil: 0, visUntil: 0 },
   prestige: 0,
   perks: { starter: false, vip: false, drone: false },
-  stats: { rocksMined: 0, motherlodes: 0, enemiesSlain: 0, bossesBeaten: 0 },
+  stats: { rocksMined: 0, motherlodes: 0, enemiesSlain: 0, bossesBeaten: 0, goldEarned: 0, casinoSpins: 0, floorsCleared: 0, vaultsOpened: 0 },
   claimedBounties: [],
   lastDaily: '',
   dailyStreak: 0
@@ -129,10 +143,12 @@ function loadState() {
       perks: { ...DEFAULT_STATE.perks, ...(raw.perks || {}) },
       stats: { ...DEFAULT_STATE.stats, ...(raw.stats || {}) },
       colony: raw.colony && typeof raw.colony === 'object' ? raw.colony : {},
+      mythic: raw.mythic && typeof raw.mythic === 'object' ? raw.mythic : {},
       research: Array.isArray(raw.research) ? raw.research : [],
       mineFloors: raw.mineFloors && typeof raw.mineFloors === 'object' ? raw.mineFloors : {},
       completedUpkeep: Array.isArray(raw.completedUpkeep) ? raw.completedUpkeep : [0],
       lastColonyCollect: typeof raw.lastColonyCollect === 'number' ? raw.lastColonyCollect : Date.now(),
+      lastDiamondCollect: typeof raw.lastDiamondCollect === 'number' ? raw.lastDiamondCollect : Date.now(),
       clearedMines: Array.isArray(raw.clearedMines) ? raw.clearedMines : [],
       solvedPuzzles: Array.isArray(raw.solvedPuzzles) ? raw.solvedPuzzles : [],
       claimedBounties: Array.isArray(raw.claimedBounties) ? raw.claimedBounties : [],
@@ -145,6 +161,14 @@ function loadState() {
 
 export const state = loadState();
 export function saveState() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
+export function addGold(amt) {
+  if (amt > 0) {
+    state.gold += amt;
+    state.stats.goldEarned = (state.stats.goldEarned || 0) + amt;
+  }
+}
+export function recordCasinoSpin() { state.stats.casinoSpins = (state.stats.casinoSpins || 0) + 1; saveState(); }
+export function recordVaultOpened() { state.stats.vaultsOpened = (state.stats.vaultsOpened || 0) + 1; saveState(); }
 export function diamondCost(goldPrice) { return Math.max(1, Math.ceil(goldPrice * 0.01)); }
 export function hasResearch(id) { return state.research.includes(id); }
 export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1; }
@@ -170,12 +194,90 @@ export function selectMiner(idx) {
   return true;
 }
 
-// Equipment levels are now driven directly by Colony Buildings!
 export function getEquipLevels() {
   return {
     pick: (state.colony.forge || 0),
     boots: (state.colony.lumber || 0),
     helmet: (state.colony.lighthouse || 0)
+  };
+}
+
+// --- Mythic Island (Diamond-Only + Epic Achievements) ---
+export function isMythicUnlocked(b) {
+  return (state.stats[b.stat] || 0) >= b.target;
+}
+
+export function mythicBuildingCost(b) {
+  const lvl = state.mythic[b.id] || 0;
+  return Math.round(b.diaCost * Math.pow(2, lvl));
+}
+
+export function buyMythicBuilding(id) {
+  const b = MYTHIC_BUILDINGS.find((x) => x.id === id);
+  if (!b) return 'invalid';
+  if (!isMythicUnlocked(b)) return 'locked_ach';
+  const lvl = state.mythic[id] || 0;
+  if (lvl >= 3) return 'maxed';
+  const cost = mythicBuildingCost(b);
+  if (state.diamonds < cost) return 'need_diamonds';
+  state.diamonds -= cost;
+  state.mythic[id] = lvl + 1;
+  saveState();
+  return lvl === 0 ? 'built' : 'upgraded';
+}
+
+export function getMythicSummary() {
+  const m = state.mythic || {};
+  let built = 0;
+  for (const b of MYTHIC_BUILDINGS) if ((m[b.id] || 0) > 0) built++;
+  const shogun = m.m_shogun || 0;
+  return {
+    built,
+    dpsMult: (1 + (m.m_dragon || 0) * 2.0) * (1 + shogun),
+    bossGoldMult: 1 + (m.m_dragon || 0) * 1.0,
+    mineSpdMult: (1 + (m.m_breaker || 0) * 1.5) * (1 + shogun),
+    motherlodeMult: (m.m_breaker || 0) > 0 ? 2 : 1,
+    diaDropBonus: (m.m_astral || 0) * 0.15,
+    diaPerHour: (m.m_astral || 0) * 2,
+    hpBonus: (m.m_titan || 0) * 500,
+    regenBonus: (m.m_titan || 0) * 15,
+    armorBonus: Math.min(0.45, (m.m_titan || 0) * 0.35),
+    casinoLuckBonus: (m.m_spire || 0) * 0.5,
+    casinoJackpotMult: (m.m_spire || 0) > 0 ? 1 + (m.m_spire || 0) : 1,
+    extraKeys: (m.m_vault || 0) * 3,
+    gemMult: (1 + (m.m_vault || 0) * 1.0) * (1 + shogun),
+    moveSpdMult: 1 + (m.m_chronos || 0) * 1.0,
+    lightBonus: (m.m_chronos || 0) * 5,
+    colonyGoldMult: (m.m_chronos || 0) > 0 ? 1 + (m.m_chronos || 0) * 2 : 1,
+    sellMult: shogun > 0 ? 1 + shogun * 2 : 1,
+    gpmBonus: shogun * 1500
+  };
+}
+
+export function pendingMythicDiamonds() {
+  const { diaPerHour } = getMythicSummary();
+  if (diaPerHour <= 0) return 0;
+  const hrs = Math.min(24, Math.max(0, (Date.now() - state.lastDiamondCollect) / 3600000));
+  return Math.floor(hrs * diaPerHour);
+}
+
+export function collectMythicDiamonds() {
+  const amt = pendingMythicDiamonds();
+  state.lastDiamondCollect = Date.now();
+  if (amt > 0) state.diamonds += amt;
+  saveState();
+  return amt;
+}
+
+// Tavern & Izakaya (+10%/lv) + Imperial Golden Spire (+50%/lv) Casino Luck!
+export function getCasinoLuck() {
+  const saloonLv = state.colony.saloon || 0;
+  const myth = getMythicSummary();
+  return {
+    saloonLv,
+    luckPct: Math.round((saloonLv * 10) + (myth.casinoLuckBonus * 100)),
+    winBoost: saloonLv * 0.04 + myth.casinoLuckBonus * 0.18,
+    payoutMult: (1 + saloonLv * 0.10) * myth.casinoJackpotMult
   };
 }
 
@@ -186,10 +288,11 @@ export function currentFloor(mineIdx = state.currentMine) {
 export function advanceFloor(mineIdx = state.currentMine) {
   const cur = currentFloor(mineIdx);
   const maxF = MINES[mineIdx].floors;
-  if (cur >= maxF) return { reachedBoss: true, floor: cur, maxFloors: maxF, bonusGold: 0 };
+  state.stats.floorsCleared = (state.stats.floorsCleared || 0) + 1;
+  if (cur >= maxF) { saveState(); return { reachedBoss: true, floor: cur, maxFloors: maxF, bonusGold: 0 }; }
   state.mineFloors[mineIdx] = cur + 1;
   const bonusGold = Math.round((15 + mineIdx * 12 + cur * 5) * prestigeMult());
-  state.gold += bonusGold;
+  addGold(bonusGold);
   saveState();
   return { reachedBoss: false, floor: cur + 1, maxFloors: maxF, bonusGold };
 }
@@ -202,7 +305,7 @@ export function completeUpkeep(mineIdx) {
   if (!state.completedUpkeep.includes(mineIdx)) {
     state.completedUpkeep.push(mineIdx);
     const reward = Math.round((75 + mineIdx * 45) * prestigeMult());
-    state.gold += reward;
+    addGold(reward);
     state.diamonds += 2;
     state.currentMine = mineIdx;
     saveState();
@@ -233,15 +336,16 @@ export function getColonySummary() {
       gem += b.gem * lvl;
     }
   }
+  const myth = getMythicSummary();
   const aiMult = hasResearch('ai_colony') ? 1.5 : 1;
   return {
-    gpm: Math.round(gpm * prestigeMult() * aiMult),
+    gpm: Math.round((gpm * prestigeMult() * aiMult * myth.colonyGoldMult) + myth.gpmBonus),
     pop, spd, sell, hp, gem, built, totalLvls,
-    regenPerSec: (state.colony.clinic || 0) * 2,
-    armorPct: Math.min(0.45, (state.colony.fort || 0) * 0.08),
+    regenPerSec: (state.colony.clinic || 0) * 2 + myth.regenBonus,
+    armorPct: Math.min(0.75, (state.colony.fort || 0) * 0.08 + myth.armorBonus),
     stunReduce: Math.min(0.75, (state.colony.resort || 0) * 0.15),
     gemUpgradeChance: (state.colony.refinery || 0) * 0.06,
-    diamondBonus: (state.colony.spaceport || 0) * 0.02,
+    diamondBonus: (state.colony.spaceport || 0) * 0.02 + myth.diaDropBonus,
     labLevel: state.colony.academy || 0
   };
 }
@@ -256,7 +360,7 @@ export function pendingColonyGold() {
 export function collectColonyGold() {
   const amt = pendingColonyGold();
   state.lastColonyCollect = Date.now();
-  if (amt > 0) state.gold += amt;
+  if (amt > 0) addGold(amt);
   saveState();
   return amt;
 }
@@ -275,13 +379,12 @@ export function buyColonyBuilding(id, useDiamonds = false) {
   } else {
     const accrued = pendingColonyGold();
     state.lastColonyCollect = Date.now();
-    state.gold += accrued;
+    addGold(accrued);
     if (state.gold < gCost) { saveState(); return 'need_gold'; }
     state.gold -= gCost;
   }
 
   state.colony[id] = lvl + 1;
-  // Auto-equip newly unlocked skin if higher tier!
   MINERS.forEach((m, idx) => {
     if (m.req && m.req.id === id && state.colony[id] === m.req.lvl) {
       if (!state.unlockedMiners.includes(idx)) state.unlockedMiners.push(idx);
@@ -320,7 +423,7 @@ export function claimDaily() {
   state.dailyStreak = Math.min(7, state.dailyStreak + 1);
   const goldBonus = 25 * state.dailyStreak;
   const diaBonus = state.dailyStreak >= 5 ? 3 : 1;
-  state.gold += goldBonus;
+  addGold(goldBonus);
   state.diamonds += diaBonus;
   if (state.dailyStreak >= 3) {
     state.boosts.speedUntil = Math.max(Date.now(), state.boosts.speedUntil) + 180000;
@@ -333,7 +436,7 @@ export function claimBounty(id) {
   const b = BOUNTIES.find((x) => x.id === id);
   if (!b || state.claimedBounties.includes(id) || state.stats[b.stat] < b.target) return null;
   state.claimedBounties.push(id);
-  state.gold += b.reward;
+  addGold(b.reward);
   state.diamonds += (b.dia || 1);
   saveState();
   return { gold: b.reward, diamonds: b.dia || 1 };
@@ -362,24 +465,27 @@ export function getStats() {
   const now = Date.now();
   const miner = activeMiner();
   const col = getColonySummary();
+  const myth = getMythicSummary();
   const eq = getEquipLevels();
   const spdMult = now < state.boosts.speedUntil ? 2 : 1;
-  const visBonus = (now < state.boosts.visUntil ? 4 : 0) + (state.perks.drone ? 1.5 : 0) + miner.vis + (hasResearch('q_lamp') ? 3 : 0);
+  const visBonus = (now < state.boosts.visUntil ? 4 : 0) + (state.perks.drone ? 1.5 : 0) + miner.vis + (hasResearch('q_lamp') ? 3 : 0) + myth.lightBonus;
   const droneSpd = state.perks.drone ? 1.15 : 1;
   const resSpd = (hasResearch('carbide') ? 1.25 : 1) * (hasResearch('overdrive') ? 1.4 : 1);
   const resDps = (hasResearch('plasma') ? 1.35 : 1) * (hasResearch('overdrive') ? 1.4 : 1);
-  const resMove = hasResearch('exoboots') ? 1.3 : 1;
+  const resMove = (hasResearch('exoboots') ? 1.3 : 1) * myth.moveSpdMult;
 
-  const pickPower = (1 + eq.pick * 0.4) * spdMult * droneSpd * miner.spd * (1 + col.spd) * resSpd;
+  const pickPower = (1 + eq.pick * 0.4) * spdMult * droneSpd * miner.spd * (1 + col.spd) * resSpd * myth.mineSpdMult;
   return {
-    mineTimeMs: Math.max(60, Math.round(MINES[state.currentMine].mineMs / pickPower)),
-    bossDps: 28 * pickPower * resDps,
-    moveDelayMs: Math.max(80, Math.round(480 / ((1 + eq.boots * 0.3) * spdMult * Math.sqrt(miner.spd) * resMove))),
+    mineTimeMs: Math.max(50, Math.round(MINES[state.currentMine].mineMs / pickPower)),
+    bossDps: 28 * pickPower * resDps * myth.dpsMult,
+    moveDelayMs: Math.max(65, Math.round(480 / ((1 + eq.boots * 0.3) * spdMult * Math.sqrt(miner.spd) * resMove))),
     visRadius: 2.8 + eq.helmet * 1.2 + visBonus,
-    maxHp: 50 + (eq.pick + eq.boots + eq.helmet) * 15 + miner.hp + col.hp,
+    maxHp: 50 + (eq.pick + eq.boots + eq.helmet) * 15 + miner.hp + col.hp + myth.hpBonus,
     regenPerSec: col.regenPerSec,
     armorPct: col.armorPct,
-    stunReduce: col.stunReduce
+    stunReduce: col.stunReduce,
+    extraKeys: myth.extraKeys,
+    motherlodeMult: myth.motherlodeMult
   };
 }
 
@@ -387,6 +493,7 @@ export function rollGemDrop(tileType) {
   const mine = MINES[state.currentMine];
   const miner = activeMiner();
   const col = getColonySummary();
+  const myth = getMythicSummary();
   const keys = Object.keys(GEMS);
   const total = mine.weights.reduce((a, b) => a + b, 0);
   let r = Math.random() * total, idx = 0;
@@ -399,12 +506,11 @@ export function rollGemDrop(tileType) {
   const chosen = keys[idx];
   const [minY, maxY] = mine.yield;
   const resMult = (hasResearch('magnet') ? 1.2 : 1) * (hasResearch('overdrive') ? 1.4 : 1);
-  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult() * miner.gems * (1 + col.gem) * resMult;
+  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult() * miner.gems * (1 + col.gem) * resMult * myth.gemMult;
   const qty = Math.floor((minY + Math.random() * (maxY - minY)) * mult);
   state.gems[chosen] += qty;
   state.stats.rocksMined++;
 
-  // Rare 💎 Diamond drop from Motherlode stones!
   let diaFound = 0;
   if (tileType === 3) {
     state.stats.motherlodes++;
@@ -419,6 +525,7 @@ export function clearCurrentMine() {
   const idx = state.currentMine;
   if (!state.clearedMines.includes(idx)) state.clearedMines.push(idx);
   state.stats.bossesBeaten++;
+  state.stats.floorsCleared = (state.stats.floorsCleared || 0) + 1;
   state.mineFloors[idx] = 1;
   const next = idx + 1;
   let unlockedName = null, unlockedIdx = null;
@@ -427,10 +534,11 @@ export function clearCurrentMine() {
     unlockedName = MINES[next].name;
     unlockedIdx = next;
   }
+  const myth = getMythicSummary();
   const bankBonus = 1 + (state.colony.bank || 0) * 0.1;
-  const bonusGold = Math.round((35 + idx * 40) * prestigeMult() * bankBonus);
+  const bonusGold = Math.round((35 + idx * 40) * prestigeMult() * bankBonus * myth.bossGoldMult);
   const diaBonus = (1 + Math.floor(idx / 4)) * (hasResearch('crystal') ? 2 : 1);
-  state.gold += bonusGold;
+  addGold(bonusGold);
   state.diamonds += diaBonus;
   saveState();
   return { bonusGold, diaBonus, unlockedName, unlockedIdx, needsPuzzle: next < MINES.length && !state.solvedPuzzles.includes(idx) };
@@ -439,7 +547,7 @@ export function clearCurrentMine() {
 export function markPuzzleSolved(idx) {
   if (!state.solvedPuzzles.includes(idx)) {
     state.solvedPuzzles.push(idx);
-    state.gold += 30 + idx * 10;
+    addGold(30 + idx * 10);
     state.diamonds += 1;
   }
   const next = idx + 1;
@@ -459,9 +567,10 @@ export function sellGem(q) {
   if (units <= 0) return 0;
   state.gems[q] -= units * rate;
   const col = getColonySummary();
+  const myth = getMythicSummary();
   const od = hasResearch('overdrive') ? 1.4 : 1;
-  const earned = Math.round(units * (state.perks.vip ? 2 : 1) * prestigeMult() * (1 + col.sell) * od);
-  state.gold += earned;
+  const earned = Math.round(units * (state.perks.vip ? 2 : 1) * prestigeMult() * (1 + col.sell) * od * myth.sellMult);
+  addGold(earned);
   saveState();
   return earned;
 }
@@ -506,11 +615,11 @@ export async function buyShopItem(item) {
     } catch { return false; }
   }
   if (item.type === 'diamonds') state.diamonds += item.amount;
-  if (item.type === 'gold') state.gold += item.amount;
+  if (item.type === 'gold') addGold(item.amount);
   if (item.type === 'speed') state.boosts.speedUntil = Math.max(Date.now(), state.boosts.speedUntil) + item.mins * 60000;
   if (item.type === 'starter') {
     state.perks.starter = true;
-    state.gold += 500;
+    addGold(500);
     state.diamonds += 25;
     state.boosts.speedUntil = Math.max(Date.now(), state.boosts.speedUntil) + 300000;
   }
