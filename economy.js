@@ -1,562 +1,557 @@
-const SAVE_KEY = 'gem_miner_save_v1';
-export const DIAMOND_MINE_COOLDOWN_MS = 13 * 3600 * 1000;
+import * as THREE from 'three';
+import { state, saveState } from './economy.js?v=15';
+import { sfx } from './sfx.js?v=1';
 
-export const GEMS = {
-  crude:    { name: 'Crude',    rate: 1000, color: '#cbd5e1' },
-  flawed:   { name: 'Flawed',   rate: 500,  color: '#38bdf8' },
-  normal:   { name: 'Normal',   rate: 250,  color: '#00ff9d' },
-  pristine: { name: 'Pristine', rate: 125,  color: '#e879f9' },
-  perfect:  { name: 'Perfect',  rate: 50,   color: '#fde047' }
-};
+export const BRA_COOLDOWN_MS = 13 * 60 * 1000;
 
-// 13 Mines (1 Boss per Missing Girlfriend!) with 30× Gold Unlock Prices!
-export const MINES = [
-  { name: 'Coal Mine',     floors: 2,  cost: 0,      mineMs: 450,  bossHp: 120,  rock: '#4b5563', vein: '#cbd5e1', yield: [40,   80],   weights: [75, 20, 4,  1,  0] },
-  { name: 'Copper Mine',   floors: 3,  cost: 15000,  mineMs: 700,  bossHp: 200,  rock: '#6b4632', vein: '#ff7b29', yield: [80,   150],  weights: [45, 35, 15, 4,  1] },
-  { name: 'Iron Mine',     floors: 4,  cost: 15000,  mineMs: 1000, bossHp: 300,  rock: '#525b6e', vein: '#e2e8f0', yield: [130,  230],  weights: [25, 35, 28, 10, 2] },
-  { name: 'Emerald Mine',  floors: 5,  cost: 15000,  mineMs: 1350, bossHp: 420,  rock: '#245946', vein: '#00ff9d', yield: [200,  340],  weights: [10, 25, 38, 22, 5] },
-  { name: 'Ruby Mine',     floors: 6,  cost: 15000,  mineMs: 1750, bossHp: 560,  rock: '#63293a', vein: '#ff2e63', yield: [280,  460],  weights: [5,  15, 30, 35, 15] },
-  { name: 'Diamond Mine',  floors: 7,  cost: 15000,  mineMs: 2150, bossHp: 720,  rock: '#254c70', vein: '#00e5ff', yield: [380,  620],  weights: [0,  5,  20, 40, 35] },
-  { name: 'Uranium Mine',  floors: 8,  cost: 15000,  mineMs: 2550, bossHp: 950,  rock: '#2f4d22', vein: '#a3ff00', yield: [520,  820],  weights: [0,  0,  10, 35, 55] },
-  { name: 'Titanium Mine', floors: 9,  cost: 36000,  mineMs: 3000, bossHp: 1250, rock: '#475569', vein: '#f8fafc', yield: [700,  1100], weights: [0,  0,  5,  30, 65] },
-  { name: 'Platinum Mine', floors: 10, cost: 60000,  mineMs: 3500, bossHp: 1650, rock: '#52525b', vein: '#fef08a', yield: [950,  1450], weights: [0,  0,  2,  23, 75] },
-  { name: 'Obsidian Mine', floors: 11, cost: 105000, mineMs: 4100, bossHp: 2200, rock: '#3b1f5e', vein: '#d946ef', yield: [1300, 1950], weights: [0,  0,  0,  18, 82] },
-  { name: 'Mythril Mine',  floors: 12, cost: 180000, mineMs: 4750, bossHp: 2900, rock: '#164e63', vein: '#00ffd5', yield: [1800, 2700], weights: [0,  0,  0,  10, 90] },
-  { name: 'Quantum Core',  floors: 14, cost: 300000, mineMs: 5500, bossHp: 3800, rock: '#4a156e', vein: '#ff2cf5', yield: [2500, 3800], weights: [0,  0,  0,  4,  96] },
-  { name: 'Astral Sanctum',floors: 15, cost: 450000, mineMs: 6200, bossHp: 5000, rock: '#1e1b4b', vein: '#fde047', yield: [3500, 5200], weights: [0,  0,  0,  0,  100] }
-];
-
-export const DIAMOND_RIFT_MINE = {
-  name: '💎 Diamond Rift (13h)',
-  floors: 1, mineMs: 1350, bossHp: 300, rock: '#0c4a6e', vein: '#38bdf8', isDiamondRift: true
-};
-
-export const MINERS = [
-  { name: 'Rookie Prospector',  req: null,                       spd: 1.0,  gems: 1.0,  hp: 0,   vis: 0,   suit: '#2563eb', sleeve: '#dc2626', hat: '#facc15', aura: null },
-  { name: 'Ironclad Excavator', req: { id: 'forge', lvl: 1 },    spd: 1.2,  gems: 1.16, hp: 20,  vis: 0.25, suit: '#64748b', sleeve: '#334155', hat: '#ff7b00', aura: null },
-  { name: 'Emerald Ranger',     req: { id: 'lumber', lvl: 2 },   spd: 1.4,  gems: 1.36, hp: 44,  vis: 0.56, suit: '#059669', sleeve: '#047857', hat: '#00ff9d', aura: 'rgba(0,255,157,0.32)' },
-  { name: 'Crimson Exo-Miner',  req: { id: 'forge', lvl: 4 },    spd: 1.68, gems: 1.64, hp: 76,  vis: 0.88, suit: '#e11d48', sleeve: '#18181b', hat: '#ff2e63', aura: 'rgba(255,46,99,0.35)' },
-  { name: 'Diamond Cyborg',     req: { id: 'refinery', lvl: 3 }, spd: 2.04, gems: 2.0,  hp: 120, vis: 1.28, suit: '#0284c7', sleeve: '#0f172a', hat: '#00e5ff', aura: 'rgba(0,229,255,0.38)' },
-  { name: 'Uranium Titan',      req: { id: 'spaceport', lvl: 2 },spd: 2.52, gems: 2.48, hp: 176, vis: 1.68, suit: '#3f6212', sleeve: '#111827', hat: '#a3ff00', aura: 'rgba(163,255,0,0.42)' },
-  { name: 'Golden Shogun',      req: { id: 'citadel', lvl: 1 },  spd: 3.0,  gems: 3.0,  hp: 256, vis: 2.24, suit: '#b45309', sleeve: '#1e1b4b', hat: '#fde047', aura: 'rgba(253,224,71,0.48)' }
-];
-
-export const COLONY_BUILDINGS = [
-  { id: 'camp',       name: 'Campfire & Tents',   cat: 'Housing',   cost: 2000,   pos: [-3.8, -1.8], gpm: 4,   pop: 6,  spd: 0,     sell: 0,     hp: 8,  gem: 0,     perk: '+8 Max HP/lv · Starter Colony', desc: 'Warm starter camp for your first colonists' },
-  { id: 'lumber',     name: 'Lumber Mill',        cat: 'Industry',  cost: 2400,   pos: [-5.4,  1.2], gpm: 5,   pop: 5,  spd: 0.048, sell: 0,     hp: 8,  gem: 0,     perk: '+1 Boots Lv/lv · Lv2 Emerald Skin', desc: 'Upgrades Boots speed & unlocks Emerald Ranger at Lv 2' },
-  { id: 'water',      name: 'Water Tower & Well', cat: 'Amenity',   cost: 3000,   pos: [-1.8, -4.4], gpm: 4,   pop: 12, spd: 0,     sell: 0,     hp: 16, gem: 0,     perk: '+16 Max HP/lv · Fresh Water', desc: 'Vital hydration for deeper mine expeditions' },
-  { id: 'cottages',   name: 'Miner Cottages',     cat: 'Housing',   cost: 3600,   pos: [-4.6, -4.2], gpm: 8,   pop: 18, spd: 0,     sell: 0,     hp: 4,  gem: 0.032, perk: '+3.2% Gem Drops/lv · +18 Pop', desc: 'Cozy village homes that boost gem hauling' },
-  { id: 'academy',    name: 'Colony Research Lab',cat: 'Science',   cost: 4000,   pos: [ 0.2, -6.2], gpm: 10,  pop: 14, spd: 0.048, sell: 0,     hp: 0,  gem: 0.048, perk: 'Unlocks Lab Tech Tiers (Lv 1–5)!', desc: 'Unlocks powerful Research Techs in the 🔬 Lab tab' },
-  { id: 'store',      name: 'General Store',      cat: 'Commerce',  cost: 4400,   pos: [-2.2,  3.2], gpm: 10,  pop: 8,  spd: 0,     sell: 0.064, hp: 0,  gem: 0,     perk: '+6.4% Gem Sell Gold/lv', desc: 'Trade hub boosting all gem payouts' },
-  { id: 'forge',      name: 'Blacksmith Forge',   cat: 'Industry',  cost: 5200,   pos: [ 2.6, -2.2], gpm: 9,   pop: 8,  spd: 0.08,  sell: 0,     hp: 12, gem: 0,     perk: '+1 Pick Lv/lv · Lv1/4 Miner Skins', desc: 'Upgrades Pickaxe & unlocks Ironclad (Lv1) & Crimson Exo (Lv4)' },
-  { id: 'farm',       name: 'Hydroponic Farm',    cat: 'Amenity',   cost: 6000,   pos: [-6.4, -1.6], gpm: 11,  pop: 24, spd: 0,     sell: 0,     hp: 20, gem: 0,     perk: '+20 Max HP/lv · +24 Pop', desc: 'Glass greenhouse supplying hearty colony rations' },
-  { id: 'wind',       name: 'Wind Turbine Array', cat: 'Power',     cost: 7000,   pos: [ 5.8, -4.5], gpm: 14,  pop: 5,  spd: 0.08,  sell: 0,     hp: 0,  gem: 0,     perk: '+8% Mine & Drill Speed/lv', desc: 'Clean wind power accelerating mining gear' },
-  { id: 'lighthouse', name: 'Harbor Lighthouse',  cat: 'Amenity',   cost: 8400,   pos: [ 7.6,  5.2], gpm: 16,  pop: 10, spd: 0,     sell: 0.064, hp: 8,  gem: 0,     perk: '+1 Helmet Light Lv/lv · +6.4% Sell', desc: 'Upgrades 3D Headlamp visibility & harbor trade' },
-  { id: 'clinic',     name: 'Colony Clinic',      cat: 'Amenity',   cost: 10000,  pos: [ 1.2,  4.4], gpm: 12,  pop: 20, spd: 0,     sell: 0,     hp: 28, gem: 0,     perk: '+1.6 HP/sec Mine Regen per lv!', desc: 'Heals your miner continuously underground' },
-  { id: 'saloon',     name: 'Tavern & Izakaya',   cat: 'Leisure',   cost: 12000,  pos: [-0.8,  5.8], gpm: 22,  pop: 26, spd: 0,     sell: 0.04,  hp: 0,  gem: 0,     perk: '+8% Casino Luck & Payouts/lv!', desc: 'Boosts Casino win odds & payouts across Slots, Wheel & Blackjack' },
-  { id: 'refinery',   name: 'Gem Refinery',       cat: 'Industry',  cost: 15000,  pos: [ 5.2, -1.4], gpm: 24,  pop: 12, spd: 0,     sell: 0.112, hp: 0,  gem: 0.08,  perk: '+5% Gem Quality Upgrade · Lv3 Cyborg', desc: 'Upgrades raw gems & unlocks Diamond Cyborg at Lv 3' },
-  { id: 'fort',       name: 'Samurai Watchtower', cat: 'Defense',   cost: 18000,  pos: [-5.6,  4.6], gpm: 18,  pop: 16, spd: 0.096, sell: 0,     hp: 32, gem: 0,     perk: '-6.4% Monster/Boss Damage Taken/lv', desc: 'Armors your miner against cavern ambushes' },
-  { id: 'solar',      name: 'Solar Power Plant',  cat: 'Power',     cost: 22000,  pos: [ 3.2, -5.8], gpm: 30,  pop: 10, spd: 0.112, sell: 0,     hp: 0,  gem: 0,     perk: '+11.2% Mine Speed & +30g/m', desc: 'High-output grid powering deep drills' },
-  { id: 'bank',       name: 'Grand Bank & Vault', cat: 'Commerce',  cost: 28000,  pos: [ 3.8,  2.2], gpm: 42,  pop: 16, spd: 0,     sell: 0.144, hp: 0,  gem: 0,     perk: '+14.4% Sell Gold & +8% Boss Gold', desc: 'Gold bullion vault multiplying all payouts' },
-  { id: 'resort',     name: 'Onsen Beach Resort', cat: 'Leisure',   cost: 36000,  pos: [-3.4,  6.4], gpm: 54,  pop: 48, spd: 0,     sell: 0.064, hp: 24, gem: 0,     perk: '-12% Boss Stun Duration/lv', desc: 'Hot-spring recovery & massive tourist gold' },
-  { id: 'palace',     name: 'Grand Casino Palace',cat: 'Leisure',   cost: 64000,  pos: [ 6.2,  1.6], gpm: 88,  pop: 55, spd: 0,     sell: 0.16,  hp: 0,  gem: 0,     perk: '+88g/m & +16% Sell Gold', desc: 'Vegas flagship pouring gold into your treasury' },
-  { id: 'spaceport',  name: 'Colony Spaceport',   cat: 'Science',   cost: 90000,  pos: [-7.2, -4.4], gpm: 130, pop: 45, spd: 0.144, sell: 0,     hp: 0,  gem: 0.176, perk: '+1.6% 💎 Diamond Drop · Lv2 Titan Skin', desc: 'Boosts rare 💎 drops & unlocks Uranium Titan at Lv 2' },
-  { id: 'citadel',    name: 'Pagoda Citadel',     cat: 'Landmark',  cost: 130000, pos: [ 0.0, -0.4], gpm: 210, pop: 90, spd: 0.192, sell: 0.224, hp: 64, gem: 0.224, perk: 'Lv1 Golden Shogun Skin · Massive Buffs', desc: 'Ultimate golden castle unlocking the Shogun Skin!' }
-];
-
-// Diamond Island Wonders — Start at 200💎! Buildable EITHER directly with Diamonds OR Free Lv1 via Achievement!
-export const MYTHIC_BUILDINGS = [
-  { id: 'm_spire',    name: '🎰 Imperial Golden Spire', diaCost: 200, pos: [ 5.2,  3.0], stat: 'casinoSpins',  target: 1000,     achLabel: 'Play 1,000 Casino Games',      perk: '+40% Casino Luck & 1.8× Casino Jackpots!' },
-  { id: 'm_vault',    name: '🗝️ Vault of Eternity',     diaCost: 250, pos: [-2.4,  5.2], stat: 'vaultsOpened', target: 500,      achLabel: 'Unlock 500 Mine Vault Doors',  perk: '+3 Free Keys/Floor & +80% Gem Yield/lv!' },
-  { id: 'm_dragon',   name: '🐉 Dragon Slayer Citadel', diaCost: 300, pos: [-4.8, -2.6], stat: 'enemiesSlain', target: 10001,    achLabel: 'Slay 10,001 Monsters',         perk: '+160% Combat DPS & +80% Boss Gold per lv!' },
-  { id: 'm_breaker',  name: '🌋 World-Breaker Core',    diaCost: 350, pos: [ 4.8, -2.6], stat: 'rocksMined',   target: 50000,    achLabel: 'Mine 50,000 Rocks',            perk: '+120% Mine Speed & 2× Motherlode Spawns!' },
-  { id: 'm_titan',    name: '👑 Titan Throne Hall',     diaCost: 400, pos: [-5.2,  3.0], stat: 'bossesBeaten', target: 250,      achLabel: 'Defeat 250 Mine Bosses',       perk: '+400 Max HP, +12 HP/s Regen & -28% Damage!' },
-  { id: 'm_astral',   name: '💎 Astral Diamond Forge',  diaCost: 450, pos: [ 0.0, -5.4], stat: 'motherlodes',  target: 1500,     achLabel: 'Crack 1,500 Motherlodes',      perk: '+12% 💎 Drop Chance & +2 💎/hr Passive per lv!' },
-  { id: 'm_chronos',  name: '🌌 Chronos Warp Gate',     diaCost: 500, pos: [ 2.4,  5.2], stat: 'floorsCleared',target: 1000,     achLabel: 'Clear 1,000 Mine Floors',      perk: '+80% Move Speed, +4 Light & 2.6× Colony Gold!' },
-  { id: 'm_shogun',   name: '⛩️ Celestial Shogun Keep', diaCost: 600, pos: [ 0.0,  0.0], stat: 'goldEarned',   target: 10000000, achLabel: 'Earn 10,000,000 Lifetime Gold',perk: '2.6× Sell Gold, +80% All Stats & +1,200g/m!' }
-];
-
-export const RESEARCH_TECHS = [
-  { id: 'carbide',    labLv: 1, cost: 1500,  name: '🔩 Carbide Drill Tips',     desc: '+20% Mining Speed in all mines' },
-  { id: 'sonar',      labLv: 1, cost: 2000,  name: '📡 Seismic Ore Sonar',      desc: 'Live compass arrow in the mine pointing to nearest Ore/Key' },
-  { id: 'magnet',     labLv: 1, cost: 2500,  name: '🧲 Auto-Siphon Magnet',     desc: '+16% Gem Drops from every rock & monster' },
-  { id: 'exoboots',   labLv: 2, cost: 4000,  name: '🥾 Hydraulic Exo-Boots',    desc: '+24% Movement Speed through mine tunnels' },
-  { id: 'plasma',     labLv: 2, cost: 5000,  name: '⚡ Plasma Torch Cutter',    desc: '+28% Combat DPS against monsters & bosses' },
-  { id: 'skeleton',   labLv: 2, cost: 6500,  name: '🗝️ Keysmith Skeleton Key',  desc: 'Start every mine floor with +1 free Mine Key!' },
-  { id: 'crystal',    labLv: 3, cost: 10000, name: '💎 Diamond Crystallizer',   desc: 'Doubles rare 💎 Diamond drops from Motherlodes & Bosses' },
-  { id: 'q_lamp',     labLv: 3, cost: 12000, name: '🔦 Quantum Headlamp',       desc: '+2.4 tile 3D headlamp light & crystal-clear cavern fog' },
-  { id: 'ai_colony',  labLv: 4, cost: 20000, name: '🤖 Colony AI Logistics',    desc: '+40% Passive Colony Gold/min across all buildings' },
-  { id: 'overdrive',  labLv: 5, cost: 40000, name: '🌌 Dark-Matter Overdrive',  desc: '+32% All Stats (Mining, Combat, Gems & Sell Gold)!' }
-];
-
-export const SHOP_ITEMS = [
-  { id: 'dia_50',       name: '💎 50 Diamond Pouch',    desc: 'Instant +50 💎 Diamonds',                   price: '$0.99',  type: 'diamonds', amount: 50 },
-  { id: 'dia_150',      name: '💎 150 Diamond Chest',   desc: 'Instant +150 💎 Diamonds',                  price: '$2.49',  type: 'diamonds', amount: 150 },
-  { id: 'dia_500',      name: '💎 500 Diamond Vault',   desc: 'Instant +500 💎 Diamonds',                  price: '$6.99',  type: 'diamonds', amount: 500 },
-  { id: 'dia_1500',     name: '💎 1,500 Imperial Crate',desc: 'Instant +1,500 💎 Diamonds',                price: '$14.99', type: 'diamonds', amount: 1500 },
-  { id: 'starter_pack', name: '⭐ Starter Pack',        desc: '500 Gold + 25 💎 + 5m Speed Boost',         price: '$1.99',  type: 'starter',  once: true },
-  { id: 'vip_pass',     name: '👑 VIP Pass',            desc: 'Permanent 2× Sell Gold + No Knockout Loss', price: '$3.99',  type: 'vip',      once: true },
-  { id: 'light_drone',  name: '🤖 Companion Drone',     desc: 'Follows you, +1.5 light & +15% mine speed', price: '$2.99',  type: 'drone',    once: true },
-  { id: 'boost_spd',    name: '2× Speed Boost (3m)',    desc: 'Double mine & move speed for 3 min',        price: '$0.99',  type: 'speed',    mins: 3 }
-];
-
-export const BOUNTIES = [
-  { id: 'b_rocks', stat: 'rocksMined',   target: 50, reward: 35,  dia: 2, title: 'Tunnel Rat',        desc: 'Mine 50 rocks' },
-  { id: 'b_moth',  stat: 'motherlodes',  target: 5,  reward: 75,  dia: 3, title: 'Motherlode Hunter', desc: 'Crack 5 Motherlode stones' },
-  { id: 'b_slay',  stat: 'enemiesSlain', target: 10, reward: 90,  dia: 3, title: 'Cavern Brawler',    desc: 'Defeat 10 mine enemies' },
-  { id: 'b_boss',  stat: 'bossesBeaten', target: 3,  reward: 180, dia: 5, title: 'Core Crusher',      desc: 'Defeat 3 Boss Rocks' }
-];
-
-const DEFAULT_STATE = {
-  gold: 0,
-  diamonds: 0,
-  gems: { crude: 0, flawed: 0, normal: 0, pristine: 0, perfect: 0 },
-  upgrades: { pick: 0, boots: 0, helmet: 0 },
-  unlockedMines: [0],
-  clearedMines: [],
-  solvedPuzzles: [],
-  completedUpkeep: [0],
-  mineFloors: {},
-  currentMine: 0,
-  unlockedMiners: [0],
-  currentMiner: 0,
-  colony: {},
-  mythic: {},
-  research: [],
-  rescuedFriends: [],
-  equippedBra: null,
-  lastBraSwapAt: 0,
-  lastColonyCollect: Date.now(),
-  lastDiamondCollect: Date.now(),
-  lastDiamondMineAt: 0,
-  boosts: { speedUntil: 0, visUntil: 0 },
-  prestige: 0,
-  perks: { starter: false, vip: false, drone: false },
-  stats: { rocksMined: 0, motherlodes: 0, enemiesSlain: 0, bossesBeaten: 0, goldEarned: 0, casinoSpins: 0, floorsCleared: 0, vaultsOpened: 0 },
-  claimedBounties: [],
-  lastDaily: '',
-  dailyStreak: 0
-};
-
-function loadState() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (!raw) return structuredClone(DEFAULT_STATE);
-    return {
-      ...structuredClone(DEFAULT_STATE),
-      ...raw,
-      diamonds: typeof raw.diamonds === 'number' ? raw.diamonds : 0,
-      lastDiamondMineAt: typeof raw.lastDiamondMineAt === 'number' ? raw.lastDiamondMineAt : 0,
-      lastBraSwapAt: typeof raw.lastBraSwapAt === 'number' ? raw.lastBraSwapAt : 0,
-      equippedBra: typeof raw.equippedBra === 'number' ? raw.equippedBra : null,
-      rescuedFriends: Array.isArray(raw.rescuedFriends) ? raw.rescuedFriends : [],
-      gems: { ...DEFAULT_STATE.gems, ...(raw.gems || {}) },
-      upgrades: { ...DEFAULT_STATE.upgrades, ...(raw.upgrades || {}) },
-      boosts: { ...DEFAULT_STATE.boosts, ...(raw.boosts || {}) },
-      perks: { ...DEFAULT_STATE.perks, ...(raw.perks || {}) },
-      stats: { ...DEFAULT_STATE.stats, ...(raw.stats || {}) },
-      colony: raw.colony && typeof raw.colony === 'object' ? raw.colony : {},
-      mythic: raw.mythic && typeof raw.mythic === 'object' ? raw.mythic : {},
-      research: Array.isArray(raw.research) ? raw.research : [],
-      mineFloors: raw.mineFloors && typeof raw.mineFloors === 'object' ? raw.mineFloors : {},
-      completedUpkeep: Array.isArray(raw.completedUpkeep) ? raw.completedUpkeep : [0],
-      lastColonyCollect: typeof raw.lastColonyCollect === 'number' ? raw.lastColonyCollect : Date.now(),
-      lastDiamondCollect: typeof raw.lastDiamondCollect === 'number' ? raw.lastDiamondCollect : Date.now(),
-      clearedMines: Array.isArray(raw.clearedMines) ? raw.clearedMines : [],
-      solvedPuzzles: Array.isArray(raw.solvedPuzzles) ? raw.solvedPuzzles : [],
-      claimedBounties: Array.isArray(raw.claimedBounties) ? raw.claimedBounties : [],
-      unlockedMiners: Array.isArray(raw.unlockedMiners) ? raw.unlockedMiners : [0]
-    };
-  } catch {
-    return structuredClone(DEFAULT_STATE);
+export const FRIENDS = [
+  {
+    mineIdx: 0, name: 'Scarlett', hair: '#ef4444', eye: '#f59e0b', color: '#f43f5e', braName: 'Lace Ember Bra',
+    perk: '+20% Mining Speed',
+    rescueLine: 'Oh my hero! That long black hair and mustache are driving me wild... why don\'t we forget the mine and get cozy right here? 😘',
+    heroReply: 'Easy there, Scarlett! I\'m flattered, truly—but my heart (and this glorious soul patch) belongs to Chloe. Let\'s get you topside!',
+    giftLine: 'Ugh, a loyal gentleman?! That\'s somehow even hotter! Take my Lace Ember Bra as a souvenir—hang it proudly, handsome! 🔥'
+  },
+  {
+    mineIdx: 1, name: 'Tiffany', hair: '#facc15', eye: '#38bdf8', color: '#f59e0b', braName: 'Velvet Rush Bra',
+    perk: '+20% Movement Speed',
+    rescueLine: 'You smashed that boss just for little ol\' me? Take off that helmet and let me reward you properly, stud! 💋',
+    heroReply: 'Whoa now, Tiffany! Safety first—helmet stays on, and my heart is strictly reserved for Chloe!',
+    giftLine: 'Playing hard to get, huh? Fine, keep my Velvet Rush Bra—it\'ll keep you moving fast, tiger! 🐆'
+  },
+  {
+    mineIdx: 2, name: 'Roxanne', hair: '#38bdf8', eye: '#a855f7', color: '#0284c7', braName: 'Sapphire Gleam Bra',
+    perk: '+24% Gem Drops',
+    rescueLine: 'Ooh, tall, dark, and mustachioed! Come closer, sugar—I don\'t need rescuing, I need a date with YOU! 😉',
+    heroReply: 'Much obliged, Roxanne, but I\'m a one-damsel miner! Chloe\'s waiting up at the Pink Villa!',
+    giftLine: 'Chloe is one lucky girl... well, take my Sapphire Gleam Bra so you don\'t forget me! 💎'
+  },
+  {
+    mineIdx: 3, name: 'Jade', hair: '#10b981', eye: '#fde047', color: '#059669', braName: 'Emerald Silk Bra',
+    perk: '+20% Gem Sell Gold',
+    rescueLine: 'Mmm, I love a man who knows how to swing a pickaxe! Forget the others—stay in this cavern with me tonight! 💚',
+    heroReply: 'Tempting cave acoustics, Jade, really—but I swore an oath to Chloe! Up the elevator we go!',
+    giftLine: 'You\'re impossible to seduce and I kinda respect it! Here\'s my Emerald Silk Bra for your wall, cutie! ✨'
+  },
+  {
+    mineIdx: 4, name: 'Amber', hair: '#fb923c', eye: '#10b981', color: '#dc2626', braName: 'Crimson Spark Bra',
+    perk: '+32% Combat DPS',
+    rescueLine: 'Did it just get hot in this ruby mine, or is that just your soul patch? Kiss me right now, cowboy! 😘',
+    heroReply: 'That\'s just the magma vents, Amber! And my lips are legally trademarked by Chloe!',
+    giftLine: 'Haha, suit yourself! Take my Crimson Spark Bra—it packs a serious punch! 💥'
+  },
+  {
+    mineIdx: 5, name: 'Crystal', hair: '#e0f2fe', eye: '#0284c7', color: '#00e5ff', braName: 'Frost Diamond Bra',
+    perk: '+6.4% Rare 💎 Drop Chance',
+    rescueLine: 'A rugged hero with silky black hair? Forget diamonds, YOU are the real gem! Let\'s slip away somewhere private! ❄️',
+    heroReply: 'Flattery will get you safely escorted to the surface, Crystal—nothing more! Chloe has my heart!',
+    giftLine: 'Such a tease! Keep my Frost Diamond Bra—maybe it\'ll bring you some sparkling luck! 💎'
+  },
+  {
+    mineIdx: 6, name: 'Vixen', hair: '#a3e635', eye: '#ec4899', color: '#65a30d', braName: 'Neon Viper Bra',
+    perk: '+80 Max HP & +4 HP/s Regen',
+    rescueLine: 'Rawr! Look at those muscles! Drop the pickaxe and let me show you a REAL good time, handsome! 😈',
+    heroReply: 'Down, Vixen! I\'ve got 13 rescues to finish so Chloe will finally go to dinner with me!',
+    giftLine: 'Wait, you\'re doing ALL this for Chloe? Oh honey... haha, here, take my Neon Viper Bra! 💚'
+  },
+  {
+    mineIdx: 7, name: 'Sasha', hair: '#e2e8f0', eye: '#6366f1', color: '#6366f1', braName: 'Silver Siren Bra',
+    perk: '+28% Casino Luck & Payouts',
+    rescueLine: 'You\'re my knight in dusty armor! Come back to my suite at the Vegas Casino—winner takes all! 🎰',
+    heroReply: 'I only gamble with gold, Sasha, never with Chloe\'s trust! Let\'s get you home!',
+    giftLine: 'You\'re adorable when you\'re loyal! Take my Silver Siren Bra—it\'ll make those 3D slots sing! 🎶'
+  },
+  {
+    mineIdx: 8, name: 'Gigi', hair: '#fde047', eye: '#f43f5e', color: '#eab308', braName: 'Golden Satin Bra',
+    perk: '+32% Colony Gold/min',
+    rescueLine: 'Ooh la la! That mustache tickles my fancy! Forget Chloe for five minutes and dance with me! 💃',
+    heroReply: 'Not even for five seconds, Gigi! I\'m saving my best dance moves for Chloe!',
+    giftLine: 'Oh sweetie, you really have no idea, do you? Take my Golden Satin Bra—you earned it! 🌟'
+  },
+  {
+    mineIdx: 9, name: 'Lola', hair: '#c084fc', eye: '#38bdf8', color: '#9333ea', braName: 'Midnight Lace Bra',
+    perk: '+2 Free Mine Keys per Floor',
+    rescueLine: 'Dark cavern, gorgeous hero, zero witnesses... what do you say we lock the vault door from the inside? 😉',
+    heroReply: 'I\'m a key-finder, Lola, not a heartbreaker! Chloe\'s counting on me!',
+    giftLine: 'Bold AND faithful! Here\'s my Midnight Lace Bra—it\'ll unlock every vault in your way! 🗝️'
+  },
+  {
+    mineIdx: 10, name: 'Misty', hair: '#2dd4bf', eye: '#f59e0b', color: '#0d9488', braName: 'Mythril Shimmer Bra',
+    perk: '-24% Monster & Boss Damage',
+    rescueLine: 'You rescued me from a Mythril Boss! I\'m practically melting over here—let me give you a giant thank-you kiss! 💋',
+    heroReply: 'A firm handshake will do nicely, Misty! My soul patch stays 100% faithful to Chloe!',
+    giftLine: 'You\'re hilarious! Hang my Mythril Shimmer Bra on your wall—it\'ll keep you safe! 🛡️'
+  },
+  {
+    mineIdx: 11, name: 'Nova', hair: '#f472b6', eye: '#00e5ff', color: '#db2777', braName: 'Quantum Glow Bra',
+    perk: '+3.2 Headlamp Light & Free Sonar',
+    rescueLine: 'Cosmic energy is pulling us together, babe! Stop resisting and let\'s make some fireworks! 🌌',
+    heroReply: 'That\'s just static electricity, Nova! One more friend left and Chloe will finally be mine!',
+    giftLine: 'Oh boy, wait till you rescue Elena... haha, take my Quantum Glow Bra! ✨'
+  },
+  {
+    mineIdx: 12, name: 'Elena', hair: '#fef08a', eye: '#ec4899', color: '#ec4899', braName: 'Starlight Royal Bra',
+    perk: '+40% ALL Stats & Legend Aura!',
+    rescueLine: 'You actually cleared all 13 mines! You are gorgeous, brave, and that mustache is legendary—come here, you hunk! 💖',
+    heroReply: 'Thank you, Elena, truly—I\'m honored! But I did all of this to win Chloe\'s heart! Let\'s go tell her the good news!',
+    giftLine: 'Oh... OH!! Wait till you see Chloe\'s face! Take my Starlight Royal Bra—you\'re the best wingman in history! 👑'
   }
+];
+
+const CHLOE_FLIRT_LINES = [
+  'Mmm, look who finally came inside to visit me~ 💖 That long black hair and mustache get me every single time!',
+  'Ooh, you\'re all dusty from the mines, handsome! Come a little closer so I can... dust you off~ 😘',
+  'I wore my most daring pink dress just hoping you\'d stop by my villa today! Like what you see, tiger? 🎀',
+  'Every time you rescue one of my besties, my heart beats a little faster! You\'re my big strong hero~ 💕',
+  'Careful, darling—if you keep flashing that soul patch at me, I might never let you leave my bedroom! 😉',
+  'Tell me my girls aren\'t trying to steal you away down there! You\'re way too gorgeous to leave unsupervised~ 💋',
+  'I\'m wearing the trophy you picked out for me right now~ Feeling extra powerful yet, handsome? ✨',
+  'You\'re seriously the bravest, sexiest, most ridiculously charming miner on this whole island! 🌸'
+];
+
+function makeAnimeEyeTexture(irisHex = '#0284c7') {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 128, 128);
+  const g = ctx.createRadialGradient(64, 68, 8, 64, 64, 48);
+  g.addColorStop(0, '#090d16'); g.addColorStop(0.32, irisHex); g.addColorStop(0.85, '#1e1b4b'); g.addColorStop(1, '#090d16');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(64, 66, 42, 48, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.ellipse(46, 44, 13, 15, -0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(82, 82, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath(); ctx.ellipse(64, 96, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#090d16'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(64, 68, 52, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
-export const state = loadState();
-export function saveState() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
-export function addGold(amt) { if (amt > 0) { state.gold += amt; state.stats.goldEarned = (state.stats.goldEarned || 0) + amt; } }
-export function recordCasinoSpin() { state.stats.casinoSpins = (state.stats.casinoSpins || 0) + 1; saveState(); }
-export function recordVaultOpened() { state.stats.vaultsOpened = (state.stats.vaultsOpened || 0) + 1; saveState(); }
-export function diamondCost(goldPrice) { return Math.max(1, Math.ceil(goldPrice * 0.01)); }
-export function hasResearch(id) { return state.research.includes(id); }
-export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1; }
-export function prestigeMult() { return 1 + state.prestige * 0.20; }
+function buildAnimeWoman3D({ hairHex = '#fde047', dressHex = '#ff2e93', braHex = '#ff4da6', eyeHex = '#0284c7', isChloe = false }) {
+  const root = new THREE.Group();
+  const skinMat = new THREE.MeshPhysicalMaterial({ color: 0xffe0c8, roughness: 0.34, metalness: 0.02, clearcoat: 0.12, sheen: 0.35, sheenColor: 0xffb3c6 });
+  const dressMat = new THREE.MeshPhysicalMaterial({ color: dressHex, roughness: 0.22, metalness: 0.15, clearcoat: 0.6, clearcoatRoughness: 0.2, sheen: 0.8, sheenColor: 0xffffff });
+  const braMat = new THREE.MeshPhysicalMaterial({ color: braHex, emissive: braHex, emissiveIntensity: 0.22, roughness: 0.25, metalness: 0.35, clearcoat: 0.5 });
+  const hairMat = new THREE.MeshPhysicalMaterial({ color: hairHex, roughness: 0.28, metalness: 0.1, clearcoat: 0.75, clearcoatRoughness: 0.18 });
+  const eyeTex = makeAnimeEyeTexture(eyeHex);
+  const eyeMat = new THREE.MeshBasicMaterial({ map: eyeTex });
+  const lipMat = new THREE.MeshPhysicalMaterial({ color: '#ff3377', roughness: 0.12, clearcoat: 1.0 });
+  const blushMat = new THREE.MeshBasicMaterial({ color: '#ff6b9d', transparent: true, opacity: 0.32 });
 
-// Active Trophy Bra Perks (worn by Chloe!)
-export function getBraBonus() {
-  const b = state.equippedBra;
-  const all = b === 12 ? 1.4 : 1;
-  return {
-    mineSpd: (b === 0 ? 1.2 : 1) * all,
-    moveSpd: (b === 1 ? 1.2 : 1) * all,
-    gemMult: (b === 2 ? 1.24 : 1) * all,
-    sellMult: (b === 3 ? 1.2 : 1) * all,
-    dpsMult: (b === 4 ? 1.32 : 1) * all,
-    diaChance: b === 5 ? 0.064 : 0,
-    hpBonus: b === 6 ? 80 : 0,
-    regenBonus: b === 6 ? 4 : 0,
-    casinoLuck: b === 7 ? 0.28 : 0,
-    colonyGpm: (b === 8 ? 1.32 : 1) * all,
-    extraKeys: b === 9 ? 2 : 0,
-    armorBonus: b === 10 ? 0.24 : 0,
-    lightBonus: b === 11 ? 3.2 : 0,
-    freeSonar: b === 11
-  };
-}
+  const hips = new THREE.Mesh(new THREE.SphereGeometry(0.36, 28, 22), dressMat);
+  hips.scale.set(1.08, 0.92, 0.86); hips.position.set(0, -0.58, 0);
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.45, 0.68, 28), dressMat);
+  skirt.position.set(0, -0.82, 0);
+  const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.28, 0.46, 24), dressMat);
+  waist.position.set(0, -0.22, 0);
+  const chestCore = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.24, 14, 24), skinMat);
+  chestCore.position.set(0, 0.18, -0.02);
+  const bustL = new THREE.Mesh(new THREE.SphereGeometry(isChloe ? 0.225 : 0.21, 28, 24), skinMat);
+  bustL.scale.set(1.0, 0.96, 1.15); bustL.position.set(-0.155, 0.16, 0.15);
+  const bustR = bustL.clone(); bustR.position.x = 0.155;
+  const cupGeo = new THREE.SphereGeometry(isChloe ? 0.232 : 0.218, 26, 20, 0, Math.PI * 2, Math.PI * 0.36, Math.PI * 0.64);
+  const cupL = new THREE.Mesh(cupGeo, dressMat); cupL.scale.set(1.0, 0.96, 1.15); cupL.position.set(-0.155, 0.155, 0.155); cupL.rotation.x = 0.22;
+  const cupR = cupL.clone(); cupR.position.x = 0.155;
+  const trimL = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 10, 24, Math.PI * 1.15), braMat);
+  trimL.position.set(-0.155, 0.23, 0.24); trimL.rotation.set(0.55, -0.25, 0.2);
+  const trimR = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 10, 24, Math.PI * 1.15), braMat);
+  trimR.position.set(0.155, 0.23, 0.24); trimR.rotation.set(0.55, 0.25, -0.2);
+  const gemClasp = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: braHex, emissiveIntensity: 0.9, metalness: 0.85, roughness: 0.1 }));
+  gemClasp.position.set(0, 0.08, 0.3);
 
-export function diamondMineCooldownRemaining() { return Math.max(0, (state.lastDiamondMineAt + DIAMOND_MINE_COOLDOWN_MS) - Date.now()); }
-export function canEnterDiamondMine() { return diamondMineCooldownRemaining() <= 0; }
-export function startDiamondMineRun() { if (!canEnterDiamondMine()) return false; state.lastDiamondMineAt = Date.now(); saveState(); return true; }
-export function rollDiamondRiftDrop(tileType) {
-  state.stats.rocksMined++;
-  let dia = tileType === 3 ? (Math.random() < 0.45 ? 2 : 1) : tileType === 2 ? (Math.random() < 0.55 ? 1 : 0) : (Math.random() < 0.25 ? 1 : 0);
-  if (tileType === 3) state.stats.motherlodes++;
-  if (dia > 0) state.diamonds += dia;
-  saveState();
-  return dia;
-}
-
-export function isMinerUnlocked(idx) {
-  const m = MINERS[idx]; if (!m) return false; if (!m.req) return true;
-  if (state.unlockedMiners.includes(idx)) return true;
-  return (state.colony[m.req.id] || 0) >= m.req.lvl;
-}
-export function activeMiner() { if (!isMinerUnlocked(state.currentMiner)) state.currentMiner = 0; return MINERS[state.currentMiner] || MINERS[0]; }
-export function selectMiner(idx) { if (!isMinerUnlocked(idx)) return false; state.currentMiner = idx; saveState(); return true; }
-export function getEquipLevels() { return { pick: state.colony.forge || 0, boots: state.colony.lumber || 0, helmet: state.colony.lighthouse || 0 }; }
-
-export function isMythicUnlocked(b) { return (state.stats[b.stat] || 0) >= b.target; }
-export function mythicBuildingCost(b) {
-  const lvl = state.mythic[b.id] || 0;
-  return Math.round(b.diaCost * Math.pow(2, lvl));
-}
-export function buyMythicBuilding(id, useAchievement = false) {
-  const b = MYTHIC_BUILDINGS.find((x) => x.id === id);
-  if (!b) return 'invalid';
-  const lvl = state.mythic[id] || 0;
-  if (lvl >= 3) return 'maxed';
-  if (useAchievement) {
-    if (lvl > 0 || !isMythicUnlocked(b)) return 'locked_ach';
-    state.mythic[id] = 1;
-    saveState();
-    return 'built';
-  }
-  const cost = mythicBuildingCost(b);
-  if (state.diamonds < cost) return 'need_diamonds';
-  state.diamonds -= cost;
-  state.mythic[id] = lvl + 1;
-  saveState();
-  return lvl === 0 ? 'built' : 'upgraded';
-}
-
-export function getMythicSummary() {
-  const m = state.mythic || {};
-  let built = 0;
-  for (const b of MYTHIC_BUILDINGS) if ((m[b.id] || 0) > 0) built++;
-  const shogun = m.m_shogun || 0;
-  return {
-    built,
-    dpsMult: (1 + (m.m_dragon || 0) * 1.6) * (1 + shogun * 0.8),
-    bossGoldMult: 1 + (m.m_dragon || 0) * 0.8,
-    mineSpdMult: (1 + (m.m_breaker || 0) * 1.2) * (1 + shogun * 0.8),
-    motherlodeMult: (m.m_breaker || 0) > 0 ? 2 : 1,
-    diaDropBonus: (m.m_astral || 0) * 0.12,
-    diaPerHour: (m.m_astral || 0) * 2,
-    hpBonus: (m.m_titan || 0) * 400,
-    regenBonus: (m.m_titan || 0) * 12,
-    armorBonus: Math.min(0.45, (m.m_titan || 0) * 0.28),
-    casinoLuckBonus: (m.m_spire || 0) * 0.4,
-    casinoJackpotMult: (m.m_spire || 0) > 0 ? 1 + (m.m_spire || 0) * 0.8 : 1,
-    extraKeys: (m.m_vault || 0) * 3,
-    gemMult: (1 + (m.m_vault || 0) * 0.8) * (1 + shogun * 0.8),
-    moveSpdMult: 1 + (m.m_chronos || 0) * 0.8,
-    lightBonus: (m.m_chronos || 0) * 4,
-    colonyGoldMult: (m.m_chronos || 0) > 0 ? 1 + (m.m_chronos || 0) * 1.6 : 1,
-    sellMult: shogun > 0 ? 1 + shogun * 1.6 : 1,
-    gpmBonus: shogun * 1200
-  };
-}
-
-export function pendingMythicDiamonds() {
-  const { diaPerHour } = getMythicSummary();
-  if (diaPerHour <= 0) return 0;
-  return Math.floor(Math.min(24, Math.max(0, (Date.now() - state.lastDiamondCollect) / 3600000)) * diaPerHour);
-}
-export function collectMythicDiamonds() {
-  const amt = pendingMythicDiamonds();
-  state.lastDiamondCollect = Date.now();
-  if (amt > 0) state.diamonds += amt;
-  saveState();
-  return amt;
-}
-
-export function getCasinoLuck() {
-  const saloonLv = state.colony.saloon || 0;
-  const myth = getMythicSummary();
-  const bra = getBraBonus();
-  return {
-    saloonLv,
-    luckPct: Math.round((saloonLv * 8) + (myth.casinoLuckBonus * 100) + (bra.casinoLuck * 100)),
-    winBoost: saloonLv * 0.032 + myth.casinoLuckBonus * 0.16 + bra.casinoLuck * 0.12,
-    payoutMult: (1 + saloonLv * 0.08 + bra.casinoLuck) * myth.casinoJackpotMult
-  };
-}
-
-export function currentFloor(mineIdx = state.currentMine) { return Math.max(1, Math.min(MINES[mineIdx].floors, state.mineFloors[mineIdx] || 1)); }
-export function advanceFloor(mineIdx = state.currentMine) {
-  const cur = currentFloor(mineIdx), maxF = MINES[mineIdx].floors;
-  state.stats.floorsCleared = (state.stats.floorsCleared || 0) + 1;
-  if (cur >= maxF) { saveState(); return { reachedBoss: true, floor: cur, maxFloors: maxF, bonusGold: 0 }; }
-  state.mineFloors[mineIdx] = cur + 1;
-  const bonusGold = Math.round((15 + mineIdx * 12 + cur * 5) * prestigeMult());
-  addGold(bonusGold); saveState();
-  return { reachedBoss: false, floor: cur + 1, maxFloors: maxF, bonusGold };
-}
-
-export function needsUpkeep(mineIdx) { return mineIdx > 0 && state.unlockedMines.includes(mineIdx) && !state.completedUpkeep.includes(mineIdx); }
-export function completeUpkeep(mineIdx) {
-  if (!state.completedUpkeep.includes(mineIdx)) {
-    state.completedUpkeep.push(mineIdx);
-    const reward = Math.round((75 + mineIdx * 45) * prestigeMult());
-    addGold(reward); state.diamonds += 2; state.currentMine = mineIdx; saveState();
-    return { gold: reward, diamonds: 2 };
-  }
-  state.currentMine = mineIdx; saveState(); return { gold: 0, diamonds: 0 };
-}
-
-export function colonyBuildingCost(b) { return Math.round(b.cost * Math.pow(2, state.colony[b.id] || 0)); }
-
-export function getColonySummary() {
-  let gpm = 0, pop = 0, spd = 0, sell = 0, hp = 0, gem = 0, built = 0, totalLvls = 0;
-  for (const b of COLONY_BUILDINGS) {
-    const lvl = state.colony[b.id] || 0;
-    if (lvl > 0) { built++; totalLvls += lvl; gpm += b.gpm * lvl; pop += b.pop * lvl; spd += b.spd * lvl; sell += b.sell * lvl; hp += b.hp * lvl; gem += b.gem * lvl; }
-  }
-  const myth = getMythicSummary(), bra = getBraBonus(), aiMult = hasResearch('ai_colony') ? 1.4 : 1;
-  return {
-    gpm: Math.round((gpm * prestigeMult() * aiMult * myth.colonyGoldMult * bra.colonyGpm) + myth.gpmBonus),
-    pop, spd, sell, hp, gem, built, totalLvls,
-    regenPerSec: (state.colony.clinic || 0) * 1.6 + myth.regenBonus + bra.regenBonus,
-    armorPct: Math.min(0.75, (state.colony.fort || 0) * 0.064 + myth.armorBonus + bra.armorBonus),
-    stunReduce: Math.min(0.72, (state.colony.resort || 0) * 0.12),
-    gemUpgradeChance: (state.colony.refinery || 0) * 0.05,
-    diamondBonus: (state.colony.spaceport || 0) * 0.016 + myth.diaDropBonus + bra.diaChance,
-    labLevel: state.colony.academy || 0
-  };
-}
-
-export function pendingColonyGold() {
-  const { gpm } = getColonySummary();
-  if (gpm <= 0) return 0;
-  return Math.floor(Math.min(1440, Math.max(0, (Date.now() - state.lastColonyCollect) / 60000)) * gpm);
-}
-export function collectColonyGold() {
-  const amt = pendingColonyGold(); state.lastColonyCollect = Date.now();
-  if (amt > 0) addGold(amt); saveState(); return amt;
-}
-
-export function buyColonyBuilding(id, useDiamonds = false) {
-  const b = COLONY_BUILDINGS.find((x) => x.id === id);
-  if (!b) return 'invalid';
-  const lvl = state.colony[id] || 0; if (lvl >= 5) return 'maxed';
-  const gCost = colonyBuildingCost(b), dCost = diamondCost(gCost);
-  if (useDiamonds) { if (state.diamonds < dCost) return 'need_diamonds'; state.diamonds -= dCost; }
-  else {
-    const accrued = pendingColonyGold(); state.lastColonyCollect = Date.now(); addGold(accrued);
-    if (state.gold < gCost) { saveState(); return 'need_gold'; }
-    state.gold -= gCost;
-  }
-  state.colony[id] = lvl + 1;
-  MINERS.forEach((m, idx) => {
-    if (m.req && m.req.id === id && state.colony[id] === m.req.lvl) {
-      if (!state.unlockedMiners.includes(idx)) state.unlockedMiners.push(idx);
-      if (idx > state.currentMiner) state.currentMiner = idx;
-    }
+  [-0.24, 0.24].forEach((sx) => {
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.015, 8, 20, Math.PI), braMat);
+    strap.position.set(sx, 0.34, 0.02); strap.rotation.y = Math.PI / 2; root.add(strap);
   });
-  saveState(); return lvl === 0 ? 'built' : 'upgraded';
+
+  [-1, 1].forEach((side) => {
+    const uArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.38, 10, 16), skinMat);
+    uArm.position.set(side * 0.36, 0.12, 0.0); uArm.rotation.z = side * 0.36;
+    const fArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.36, 10, 16), skinMat);
+    fArm.position.set(side * 0.42, -0.26, 0.08); fArm.rotation.z = -side * 0.32; fArm.rotation.x = -0.28;
+    root.add(uArm, fArm);
+  });
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.26, 20), skinMat); neck.position.set(0, 0.5, 0);
+  const choker = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.016, 10, 24), braMat); choker.rotation.x = Math.PI / 2; choker.position.set(0, 0.47, 0);
+
+  const headGrp = new THREE.Group(); headGrp.position.set(0, 0.86, 0.02); headGrp.name = 'head';
+  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.32, 32, 28), skinMat); cranium.scale.set(0.94, 1.05, 0.96);
+  const chin = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 16), skinMat); chin.position.set(0, -0.23, 0.08); chin.scale.set(1.05, 0.85, 1.0);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.065, 10), skinMat); nose.position.set(0, -0.04, 0.31); nose.rotation.x = Math.PI / 2.2;
+  const eyeGeo = new THREE.SphereGeometry(0.078, 20, 20);
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.115, 0.02, 0.255); eyeL.scale.set(1.05, 1.22, 0.55); eyeL.rotation.y = -0.18;
+  const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.115, 0.02, 0.255); eyeR.scale.set(1.05, 1.22, 0.55); eyeR.rotation.y = 0.18;
+  const blL = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), blushMat); blL.position.set(-0.165, -0.075, 0.265); blL.rotation.y = -0.35;
+  const blR = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), blushMat); blR.position.set(0.165, -0.075, 0.265); blR.rotation.y = 0.35;
+  const lips = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.017, 10, 20, Math.PI), lipMat); lips.position.set(0, -0.13, 0.285); lips.rotation.z = Math.PI;
+
+  const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.355, 28, 22, 0, Math.PI * 2, 0, Math.PI * 0.64), hairMat); hairTop.position.set(0, 0.03, -0.02);
+  const hairBack = new THREE.Group(); hairBack.name = 'hair';
+  for (let i = -3; i <= 3; i++) {
+    const strand = new THREE.Mesh(new THREE.CapsuleGeometry(0.115 - Math.abs(i) * 0.008, 0.85, 12, 16), hairMat);
+    strand.position.set(i * 0.115, -0.34, -0.2 - Math.abs(i) * 0.02);
+    strand.rotation.z = i * 0.06; strand.rotation.x = 0.12;
+    hairBack.add(strand);
+  }
+  [-1, 1].forEach((side) => {
+    const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.58, 10, 14), hairMat);
+    lock.position.set(side * 0.28, -0.18, 0.11); lock.rotation.z = side * 0.14;
+    headGrp.add(lock);
+  });
+  for (let b = -2; b <= 2; b++) {
+    const bang = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.26, 10), hairMat);
+    bang.position.set(b * 0.085, 0.18, 0.265 - Math.abs(b) * 0.025);
+    bang.rotation.z = Math.PI + b * 0.15; bang.rotation.x = -0.18;
+    headGrp.add(bang);
+  }
+  headGrp.add(cranium, chin, nose, eyeL, eyeR, blL, blR, lips, hairTop, hairBack);
+
+  root.add(hips, skirt, waist, chestCore, bustL, bustR, cupL, cupR, trimL, trimR, gemClasp, neck, choker, headGrp);
+  return root;
 }
 
-export function buyResearch(id, useDiamonds = false) {
-  const tech = RESEARCH_TECHS.find((t) => t.id === id);
-  if (!tech || hasResearch(id)) return 'done';
-  if ((state.colony.academy || 0) < tech.labLv) return 'need_lab';
-  const dCost = diamondCost(tech.cost);
-  if (useDiamonds) { if (state.diamonds < dCost) return 'need_diamonds'; state.diamonds -= dCost; }
-  else { if (state.gold < tech.cost) return 'need_gold'; state.gold -= tech.cost; }
-  state.research.push(id); saveState(); return 'ok';
+function buildAnimeHero3D() {
+  const root = new THREE.Group();
+  const skinMat = new THREE.MeshPhysicalMaterial({ color: 0xf4c7a1, roughness: 0.38, clearcoat: 0.08 });
+  const jacketMat = new THREE.MeshPhysicalMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.18, clearcoat: 0.25 });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+  const hairMat = new THREE.MeshPhysicalMaterial({ color: 0x0b0e17, roughness: 0.25, clearcoat: 0.85, clearcoatRoughness: 0.16 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.65, roughness: 0.22 });
+  const eyeMat = new THREE.MeshBasicMaterial({ map: makeAnimeEyeTexture('#1e293b') });
+
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.32, 0.78, 24), jacketMat); chest.position.set(0, -0.1, 0);
+  const vNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.12, 0.4, 16), shirtMat); vNeck.position.set(0, 0.08, 0.24);
+  [-0.46, 0.46].forEach((sx) => {
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 16), jacketMat); sh.position.set(sx, 0.18, 0); root.add(sh);
+  });
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.26, 20), skinMat); neck.position.set(0, 0.42, 0);
+
+  const headGrp = new THREE.Group(); headGrp.position.set(0, 0.82, 0.02); headGrp.name = 'head';
+  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.32, 32, 24), skinMat); cranium.scale.set(0.95, 1.06, 0.98);
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.32), skinMat); jaw.position.set(0, -0.18, 0.06);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.09, 10), skinMat); nose.position.set(0, -0.02, 0.32); nose.rotation.x = Math.PI / 2.2;
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 18, 18), eyeMat); eyeL.position.set(-0.115, 0.04, 0.265); eyeL.scale.set(1.1, 0.95, 0.55);
+  const eyeR = eyeL.clone(); eyeR.position.x = 0.115;
+
+  const stacheL = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.13, 8, 12), hairMat);
+  stacheL.position.set(-0.075, -0.105, 0.295); stacheL.rotation.z = 1.25; stacheL.rotation.y = 0.22;
+  const stacheR = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.13, 8, 12), hairMat);
+  stacheR.position.set(0.075, -0.105, 0.295); stacheR.rotation.z = -1.25; stacheR.rotation.y = -0.22;
+  const soulPatch = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.095, 8), hairMat);
+  soulPatch.position.set(0, -0.21, 0.285); soulPatch.rotation.x = Math.PI;
+
+  const hairBack = new THREE.Group(); hairBack.name = 'hair';
+  for (let i = -3; i <= 3; i++) {
+    const strand = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.9, 10, 14), hairMat);
+    strand.position.set(i * 0.11, -0.35, -0.22 - Math.abs(i) * 0.02); strand.rotation.z = i * 0.05;
+    hairBack.add(strand);
+  }
+  [-1, 1].forEach((side) => {
+    const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.62, 10, 12), hairMat);
+    lock.position.set(side * 0.29, -0.2, 0.08); headGrp.add(lock);
+  });
+
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.365, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.56), goldMat); helmet.position.set(0, 0.06, 0);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfef08a, emissiveIntensity: 2.2 }));
+  lamp.rotation.x = Math.PI / 2; lamp.position.set(0, 0.24, 0.34);
+
+  headGrp.add(cranium, jaw, nose, eyeL, eyeR, stacheL, stacheR, soulPatch, hairBack, helmet, lamp);
+  root.add(chest, vNeck, neck, headGrp);
+  return root;
 }
 
-export function canClaimDaily() { return state.lastDaily !== new Date().toISOString().slice(0, 10); }
-export function claimDaily() {
-  const today = new Date().toISOString().slice(0, 10);
-  if (state.lastDaily === today) return null;
-  state.lastDaily = today; state.dailyStreak = Math.min(7, state.dailyStreak + 1);
-  const goldBonus = 25 * state.dailyStreak, diaBonus = state.dailyStreak >= 5 ? 3 : 1;
-  addGold(goldBonus); state.diamonds += diaBonus;
-  if (state.dailyStreak >= 3) state.boosts.speedUntil = Math.max(Date.now(), state.boosts.speedUntil) + 180000;
-  saveState(); return { goldBonus, diaBonus, streak: state.dailyStreak, gotBoost: state.dailyStreak >= 3 };
-}
-export function claimBounty(id) {
-  const b = BOUNTIES.find((x) => x.id === id);
-  if (!b || state.claimedBounties.includes(id) || state.stats[b.stat] < b.target) return null;
-  state.claimedBounties.push(id); addGold(b.reward); state.diamonds += (b.dia || 1); saveState();
-  return { gold: b.reward, diamonds: b.dia || 1 };
+let activeStages = [];
+export function disposeStoryStages() {
+  activeStages.forEach((s) => s.dispose());
+  activeStages = [];
 }
 
-export function canPrestige() { return state.clearedMines.includes(MINES.length - 1); }
-export function doPrestige() {
-  if (!canPrestige()) return false;
-  state.prestige += 1; state.gold = 0; state.gems = { crude: 0, flawed: 0, normal: 0, pristine: 0, perfect: 0 };
-  state.unlockedMines = [0]; state.clearedMines = []; state.solvedPuzzles = []; state.completedUpkeep = [0];
-  state.mineFloors = {}; state.currentMine = 0; saveState(); return true;
-}
+function mountCharacterStage(container, charCfg, heightPx = 220) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = `position:relative;width:100%;height:${heightPx}px;border-radius:14px;overflow:hidden;border:2px solid ${charCfg.accent || '#ff4da6'};background:radial-gradient(circle at 50% 25%, #3b0764, #090d16);box-shadow:0 10px 28px rgba(0,0,0,0.75);`;
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'width:100%;height:100%;display:block;';
+  wrap.appendChild(canvas);
+  container.appendChild(wrap);
 
-export function getStats(inDiamondRift = false) {
-  const now = Date.now(), miner = activeMiner(), col = getColonySummary(), myth = getMythicSummary(), bra = getBraBonus(), eq = getEquipLevels();
-  const spdMult = now < state.boosts.speedUntil ? 1.8 : 1;
-  const visBonus = (now < state.boosts.visUntil ? 3.2 : 0) + (state.perks.drone ? 1.2 : 0) + miner.vis + (hasResearch('q_lamp') ? 2.4 : 0) + myth.lightBonus + bra.lightBonus;
-  const droneSpd = state.perks.drone ? 1.12 : 1;
-  const resSpd = (hasResearch('carbide') ? 1.2 : 1) * (hasResearch('overdrive') ? 1.32 : 1);
-  const resDps = (hasResearch('plasma') ? 1.28 : 1) * (hasResearch('overdrive') ? 1.32 : 1);
-  const resMove = (hasResearch('exoboots') ? 1.24 : 1) * myth.moveSpdMult * bra.moveSpd;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
+  camera.position.set(0, 0.42, 3.15);
+  camera.lookAt(0, 0.28, 0);
 
-  const baseMineMs = inDiamondRift ? DIAMOND_RIFT_MINE.mineMs : MINES[state.currentMine].mineMs;
-  // Base move speed raised +25% (1.25 -> 1.56), upgrade scaling intensity cut by 20%!
-  const pickPower = (1 + eq.pick * 0.32) * spdMult * droneSpd * miner.spd * (1 + col.spd) * resSpd * myth.mineSpdMult * bra.mineSpd;
-  const moveSpeed = Math.min(7.0, 1.56 * (1 + eq.boots * 0.144) * Math.sqrt(miner.spd) * resMove * (spdMult > 1 ? 1.36 : 1));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.28;
 
-  return {
-    mineTimeMs: Math.max(55, Math.round(baseMineMs / pickPower)),
-    bossDps: 28 * pickPower * resDps * myth.dpsMult * bra.dpsMult,
-    moveSpeed,
-    visRadius: 3.0 + eq.helmet * 0.96 + visBonus,
-    maxHp: 50 + (eq.pick + eq.boots + eq.helmet) * 12 + miner.hp + col.hp + myth.hpBonus + bra.hpBonus,
-    regenPerSec: col.regenPerSec,
-    armorPct: col.armorPct,
-    stunReduce: col.stunReduce,
-    extraKeys: myth.extraKeys + bra.extraKeys,
-    motherlodeMult: myth.motherlodeMult,
-    freeSonar: bra.freeSonar
+  const resize = () => {
+    const w = wrap.clientWidth || 320, h = wrap.clientHeight || heightPx;
+    camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); renderer.setSize(w, h, false);
   };
-}
+  resize();
 
-export function rollGemDrop(tileType) {
-  const mine = MINES[state.currentMine], miner = activeMiner(), col = getColonySummary(), myth = getMythicSummary(), bra = getBraBonus();
-  const keys = Object.keys(GEMS), total = mine.weights.reduce((a, b) => a + b, 0);
-  let r = Math.random() * total, idx = 0;
-  for (let i = 0; i < keys.length; i++) { r -= mine.weights[i]; if (r <= 0) { idx = i; break; } }
-  if (tileType === 3 && idx < keys.length - 1) idx++;
-  if (col.gemUpgradeChance > 0 && Math.random() < col.gemUpgradeChance && idx < keys.length - 1) idx++;
-  const chosen = keys[idx], [minY, maxY] = mine.yield;
-  const resMult = (hasResearch('magnet') ? 1.16 : 1) * (hasResearch('overdrive') ? 1.32 : 1);
-  const mult = (tileType === 3 ? 8 : tileType === 2 ? 2 : 1) * prestigeMult() * miner.gems * (1 + col.gem) * resMult * myth.gemMult * bra.gemMult;
-  const qty = Math.floor((minY + Math.random() * (maxY - minY)) * mult);
-  state.gems[chosen] += qty; state.stats.rocksMined++;
+  scene.add(new THREE.HemisphereLight(0xffe4e6, 0x312e81, 0.95));
+  const key = new THREE.DirectionalLight(0xfff7ed, 2.0); key.position.set(2.2, 3.2, 3.5); scene.add(key);
+  const rim = new THREE.PointLight(charCfg.accent || '#ff4da6', 4.5, 10); rim.position.set(-2.0, 1.4, -1.6); scene.add(rim);
+  const rim2 = new THREE.PointLight(0x38bdf8, 3.2, 10); rim2.position.set(2.2, 0.6, -1.4); scene.add(rim2);
 
-  let diaFound = 0;
-  if (tileType === 3) {
-    state.stats.motherlodes++;
-    const chance = (0.06 + col.diamondBonus) * (hasResearch('crystal') ? 2 : 1);
-    if (Math.random() < chance) { diaFound = 1; state.diamonds += 1; }
+  const sparkles = [];
+  const spGeo = new THREE.OctahedronGeometry(0.055, 0);
+  const spMat = new THREE.MeshBasicMaterial({ color: charCfg.accent || '#ff85c0', transparent: true, opacity: 0.75 });
+  for (let i = 0; i < 22; i++) {
+    const m = new THREE.Mesh(spGeo, spMat);
+    m.position.set((Math.random() - 0.5) * 3.8, (Math.random() - 0.5) * 2.6, -1.2 - Math.random() * 1.4);
+    scene.add(m); sparkles.push({ m, sp: 0.005 + Math.random() * 0.008, ph: Math.random() * 6 });
   }
-  saveState(); return { quality: chosen, qty, jackpot: tileType === 3, diaFound };
+
+  let charMesh = null;
+  const setCharacter = (cfg) => {
+    if (charMesh) scene.remove(charMesh);
+    rim.color.set(cfg.accent || '#ff4da6');
+    spMat.color.set(cfg.accent || '#ff85c0');
+    wrap.style.borderColor = cfg.accent || '#ff4da6';
+    charMesh = cfg.type === 'hero' ? buildAnimeHero3D() : buildAnimeWoman3D(cfg);
+    charMesh.position.y = -0.06;
+    scene.add(charMesh);
+  };
+  setCharacter(charCfg);
+
+  let raf = null, disposed = false;
+  const animate = (now) => {
+    if (disposed) return;
+    raf = requestAnimationFrame(animate);
+    const t = now * 0.001;
+    if (charMesh) {
+      charMesh.position.y = -0.06 + Math.sin(t * 2.1) * 0.025;
+      charMesh.rotation.y = Math.sin(t * 0.9) * 0.24;
+      const hd = charMesh.getObjectByName('head');
+      if (hd) { hd.rotation.z = Math.sin(t * 1.4) * 0.06; hd.rotation.x = Math.sin(t * 1.1) * 0.04; }
+      const hr = charMesh.getObjectByName('hair');
+      if (hr) hr.rotation.z = Math.sin(t * 2.0) * 0.045;
+    }
+    sparkles.forEach((s) => {
+      s.m.position.y += s.sp; s.m.rotation.y = t * 2 + s.ph;
+      if (s.m.position.y > 1.5) s.m.position.y = -1.3;
+    });
+    renderer.render(scene, camera);
+  };
+  raf = requestAnimationFrame(animate);
+
+  const handle = {
+    setCharacter,
+    dispose() { disposed = true; if (raf) cancelAnimationFrame(raf); renderer.dispose(); }
+  };
+  activeStages.push(handle);
+  return handle;
 }
 
-export function clearCurrentMine() {
-  const idx = state.currentMine;
-  if (!state.clearedMines.includes(idx)) state.clearedMines.push(idx);
-  const newlyRescued = !state.rescuedFriends.includes(idx);
-  if (newlyRescued) state.rescuedFriends.push(idx);
+export function braIconSvg(color, locked = false) {
+  const c = locked ? '#334155' : color;
+  return `<svg viewBox="0 0 64 40" width="52" height="32">
+    <path d="M12 6 L16 20 M52 6 L48 20" stroke="${c}" stroke-width="2.5" fill="none"/>
+    <path d="M6 22 Q18 36 30 24 L34 24 Q46 36 58 22 Q48 16 32 22 Q16 16 6 22 Z" fill="${c}" stroke="${locked ? '#475569' : '#fde047'}" stroke-width="2"/>
+  </svg>`;
+}
 
-  state.stats.bossesBeaten++;
-  state.stats.floorsCleared = (state.stats.floorsCleared || 0) + 1;
-  state.mineFloors[idx] = 1;
-  const next = idx + 1;
-  let unlockedName = null, unlockedIdx = null;
-  if (next < MINES.length && state.solvedPuzzles.includes(idx) && !state.unlockedMines.includes(next)) {
-    state.unlockedMines.push(next); unlockedName = MINES[next].name; unlockedIdx = next;
+export function braSwapCooldownRemaining() {
+  if (!state.lastBraSwapAt) return 0;
+  return Math.max(0, (state.lastBraSwapAt + BRA_COOLDOWN_MS) - Date.now());
+}
+
+export function equipBra(mineIdx) {
+  if (!state.rescuedFriends.includes(mineIdx)) return 'locked';
+  if (state.equippedBra === mineIdx) return 'same';
+  if (braSwapCooldownRemaining() > 0) return 'cooldown';
+  state.equippedBra = mineIdx;
+  state.lastBraSwapAt = Date.now();
+  saveState();
+  return 'ok';
+}
+
+export function openCutsceneOverlay(steps, onClose = null) {
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(7,5,18,0.92);backdrop-filter:blur(8px);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px;';
+  let idx = 0;
+
+  const stageSlot = document.createElement('div');
+  const box = document.createElement('div');
+  box.style.cssText = 'background:linear-gradient(180deg,#1e1b4b,#0f172a);border:2px solid #f472b6;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,0.85);';
+  ov.append(stageSlot, box);
+  document.body.appendChild(ov);
+
+  const stage3d = mountCharacterStage(stageSlot, steps[0].charCfg, 260);
+
+  const renderStep = () => {
+    const s = steps[idx];
+    stage3d.setCharacter(s.charCfg);
+    box.style.borderColor = s.nameColor || '#f472b6';
+    box.innerHTML = `
+      <div style="font-size:15px;font-weight:900;color:${s.nameColor || '#fde047'};">${s.speaker}</div>
+      <div style="font-size:13.5px;color:#f8fafc;line-height:1.5;">${s.text}</div>
+    `;
+    const btn = document.createElement('button');
+    btn.className = 'act-btn';
+    btn.style.cssText = 'width:100%;padding:12px;font-size:13px;background:linear-gradient(180deg,#f472b6,#db2777);color:#fff;';
+    btn.textContent = idx < steps.length - 1 ? 'Next ▶' : (s.btnLabel || 'Continue ✨');
+    btn.addEventListener('click', () => {
+      sfx.coin();
+      if (idx < steps.length - 1) { idx++; renderStep(); }
+      else { stage3d.dispose(); ov.remove(); if (onClose) onClose(); }
+    });
+    box.appendChild(btn);
+  };
+  renderStep();
+}
+
+export function playRescueCutscene(mineIdx, onDone = null) {
+  const f = FRIENDS[mineIdx];
+  if (!f) { if (onDone) onDone(); return; }
+  const friendCfg = { type: 'woman', hairHex: f.hair, dressHex: f.color, braHex: '#fde047', eyeHex: f.eye, accent: f.color };
+  const heroCfg = { type: 'hero', accent: '#38bdf8' };
+  const chloeCfg = { type: 'woman', isChloe: true, hairHex: '#fde047', dressHex: '#ff2e93', braHex: f.color, eyeHex: '#0284c7', accent: '#ff4da6' };
+
+  const steps = [
+    { speaker: `${f.name} (Rescued!)`, nameColor: f.color, charCfg: friendCfg, text: f.rescueLine },
+    { speaker: 'You (Heroic Miner)', nameColor: '#38bdf8', charCfg: heroCfg, text: f.heroReply },
+    { speaker: `${f.name} · Trophy Gifted!`, nameColor: '#fde047', charCfg: friendCfg, text: `${f.giftLine} [Unlocked "${f.braName}" (${f.perk}) on your 🎀 Wall tab!]`, btnLabel: mineIdx === 12 ? 'Return to Chloe\'s Villa! 💖' : 'Hang on Trophy Wall! 🎀' }
+  ];
+
+  if (mineIdx === 12) {
+    steps.push(
+      { speaker: 'Chloe (Pink Villa)', nameColor: '#ff4da6', charCfg: chloeCfg, text: 'ELENA!! YOU BROUGHT MY ELENA BACK!! Oh my gosh, come here, baby! 💖💖' },
+      { speaker: 'You (Heroic Miner)', nameColor: '#38bdf8', charCfg: heroCfg, text: 'Wait... "baby"?! Chloe, I braved 13 mines and turned down TWELVE gorgeous women for you! Even my mustache is confused!' },
+      { speaker: 'Chloe & Elena 💕', nameColor: '#fde047', charCfg: chloeCfg, text: 'Aww, you sweet, clueless hunk! Elena has had my heart the whole time—we\'re getting married on Sakura Island! You\'re officially our Best Man & Island Legend! 😂💍', btnLabel: 'Accept Best Man Honor! 👑' }
+    );
   }
-  const myth = getMythicSummary(), bankBonus = 1 + (state.colony.bank || 0) * 0.08;
-  const bonusGold = Math.round((35 + idx * 40) * prestigeMult() * bankBonus * myth.bossGoldMult);
-  const diaBonus = (1 + Math.floor(idx / 4)) * (hasResearch('crystal') ? 2 : 1);
-  addGold(bonusGold); state.diamonds += diaBonus; saveState();
-  return { bonusGold, diaBonus, unlockedName, unlockedIdx, newlyRescued, rescuedMineIdx: idx, needsPuzzle: next < MINES.length && !state.solvedPuzzles.includes(idx) };
+  openCutsceneOverlay(steps, onDone);
 }
 
-export function markPuzzleSolved(idx) {
-  if (!state.solvedPuzzles.includes(idx)) { state.solvedPuzzles.push(idx); addGold(30 + idx * 10); state.diamonds += 1; }
-  const next = idx + 1; let unlockedName = null, unlockedIdx = null;
-  if (next < MINES.length && state.clearedMines.includes(idx) && !state.unlockedMines.includes(next)) {
-    state.unlockedMines.push(next); unlockedName = MINES[next].name; unlockedIdx = next;
-  }
-  saveState(); return { unlockedName, unlockedIdx };
+export function openChloeVillaCutscene(onGoWall) {
+  const rescuedCount = state.rescuedFriends.length;
+  const activeBra = state.equippedBra != null ? FRIENDS[state.equippedBra] : null;
+  let lineIdx = Math.floor(Math.random() * CHLOE_FLIRT_LINES.length);
+
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:radial-gradient(circle at 50% 20%,rgba(190,24,93,0.92),rgba(12,8,28,0.97));backdrop-filter:blur(8px);display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px;';
+
+  const stageSlot = document.createElement('div');
+  const card = document.createElement('div');
+  card.style.cssText = 'background:linear-gradient(180deg,#2e1065,#0f172a);border:2px solid #ff4da6;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 40px rgba(0,0,0,0.85);';
+  ov.append(stageSlot, card);
+  document.body.appendChild(ov);
+
+  const stage3d = mountCharacterStage(stageSlot, {
+    type: 'woman', isChloe: true, hairHex: '#fde047', dressHex: '#ff2e93',
+    braHex: activeBra ? activeBra.color : '#ff85c0', eyeHex: '#0284c7', accent: '#ff4da6'
+  }, 265);
+
+  const renderInner = () => {
+    const line = rescuedCount >= 13
+      ? 'Hehe, Best Man! Don\'t pout—Elena and I still think you\'re the hottest mustachioed hero on the island! Come flirt with us anytime~ 😘💍'
+      : CHLOE_FLIRT_LINES[lineIdx % CHLOE_FLIRT_LINES.length];
+
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:15px;font-weight:900;color:#fde047;">💖 Chloe · Pink Villa</span>
+        <span style="font-size:11px;font-weight:800;color:#ff85c0;">${rescuedCount}/13 Rescued</span>
+      </div>
+      <div style="font-size:13.5px;color:#f8fafc;line-height:1.48;">"${line}"</div>
+      <div style="font-size:11px;color:#38bdf8;">Wearing: <strong>${activeBra ? `${activeBra.braName} (${activeBra.perk})` : 'Default Pink Silk (Equip on 🎀 Wall!)'}</strong></div>
+    `;
+
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;';
+    const talkBtn = document.createElement('button');
+    talkBtn.className = 'act-btn';
+    talkBtn.style.cssText = 'flex:1;padding:11px;background:linear-gradient(180deg,#f472b6,#db2777);color:#fff;';
+    talkBtn.textContent = '💬 Flirt / Talk Again';
+    talkBtn.addEventListener('click', () => { sfx.coin(); lineIdx++; renderInner(); });
+
+    const wallBtn = document.createElement('button');
+    wallBtn.className = 'act-btn';
+    wallBtn.style.cssText = 'flex:1;padding:11px;background:linear-gradient(180deg,#fde047,#f59e0b);color:#1c1003;';
+    wallBtn.textContent = '🎀 Trophy Wall';
+    wallBtn.addEventListener('click', () => { stage3d.dispose(); ov.remove(); if (onGoWall) onGoWall(); });
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'act-btn';
+    closeBtn.style.cssText = 'width:100%;padding:9px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;';
+    closeBtn.textContent = 'Leave Villa';
+    closeBtn.addEventListener('click', () => { stage3d.dispose(); ov.remove(); });
+
+    row.append(talkBtn, wallBtn);
+    card.append(row, closeBtn);
+  };
+  renderInner();
 }
 
-export function sellGem(q) {
-  const rate = GEMS[q].rate, units = Math.floor(state.gems[q] / rate);
-  if (units <= 0) return 0;
-  state.gems[q] -= units * rate;
-  const col = getColonySummary(), myth = getMythicSummary(), bra = getBraBonus(), od = hasResearch('overdrive') ? 1.32 : 1;
-  const earned = Math.round(units * (state.perks.vip ? 2 : 1) * prestigeMult() * (1 + col.sell) * od * myth.sellMult * bra.sellMult);
-  addGold(earned); saveState(); return earned;
-}
-export function sellAllGems() { return Object.keys(GEMS).reduce((s, q) => s + sellGem(q), 0); }
+export function renderTrophyWall(container, onHudUpdate) {
+  disposeStoryStages();
+  container.innerHTML = '';
+  const rescued = state.rescuedFriends || [];
+  const activeBra = state.equippedBra != null ? FRIENDS[state.equippedBra] : null;
+  const cdMs = braSwapCooldownRemaining();
+  const cdTxt = cdMs > 0 ? `${Math.ceil(cdMs / 60000)}m ${Math.floor((cdMs % 60000) / 1000)}s` : 'Ready!';
 
-export function buyOrSelectMine(idx, useDiamonds = false) {
-  if (state.unlockedMines.includes(idx)) {
-    if (needsUpkeep(idx)) return 'needs_upkeep';
-    state.currentMine = idx; saveState(); return 'selected';
-  }
-  if (idx !== nextUnlockIndex()) return 'locked_order';
-  if (useDiamonds) {
-    const dc = diamondCost(MINES[idx].cost);
-    if (state.diamonds < dc) return 'need_diamonds';
-    state.diamonds -= dc;
-  } else {
-    if (state.gold < MINES[idx].cost) return 'need_gold';
-    state.gold -= MINES[idx].cost;
-  }
-  state.unlockedMines.push(idx); saveState(); return 'bought_needs_upkeep';
-}
+  const heroWrap = document.createElement('div');
+  heroWrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+  const stageSlot = document.createElement('div');
+  heroWrap.appendChild(stageSlot);
+  const infoBar = document.createElement('div');
+  infoBar.style.cssText = 'background:linear-gradient(135deg,#2e1065,#131b2e);border:1px solid #f472b6;border-radius:12px;padding:10px 12px;';
+  infoBar.innerHTML = `
+    <div style="font-size:15px;font-weight:900;color:#ff85c0;">🎀 Trophy Wall (${rescued.length}/13 Friends Rescued)</div>
+    <div class="sub" style="color:#fde047;">Chloe is wearing: <strong>${activeBra ? activeBra.braName : 'Default Pink Silk'}</strong></div>
+    <div class="sub" style="color:#00ff9d;">Active Perk: <strong>${activeBra ? activeBra.perk : 'Defeat Mine Bosses to rescue Chloe\'s 13 friends!'}</strong></div>
+    <div class="sub" style="color:${cdMs > 0 ? '#fb7185' : '#38bdf8'};">⏱️ Swap Cooldown (13 min): <strong>${cdTxt}</strong></div>
+  `;
+  heroWrap.appendChild(infoBar);
+  container.appendChild(heroWrap);
 
-export async function buyShopItem(item) {
-  if (item.once && state.perks[item.type]) return false;
-  if ('getDigitalGoodsService' in window) {
-    try {
-      const svc = await window.getDigitalGoodsService('https://play.google.com/billing');
-      const req = new PaymentRequest([{ supportedMethods: 'https://play.google.com/billing', data: { sku: item.id } }], { total: { label: item.name, amount: { currency: 'USD', value: item.price.slice(1) } } });
-      const res = await req.show(); await res.complete('success');
-      if (!item.once && res.details?.purchaseToken) await svc.consume(res.details.purchaseToken);
-    } catch { return false; }
-  }
-  if (item.type === 'diamonds') state.diamonds += item.amount;
-  if (item.type === 'gold') addGold(item.amount);
-  if (item.type === 'speed') state.boosts.speedUntil = Math.max(Date.now(), state.boosts.speedUntil) + item.mins * 60000;
-  if (item.type === 'starter') { state.perks.starter = true; addGold(500); state.diamonds += 25; state.boosts.speedUntil = Math.max(Date.now(), state.boosts.speedUntil) + 300000; }
-  if (item.type === 'vip') state.perks.vip = true;
-  if (item.type === 'drone') state.perks.drone = true;
-  saveState(); return true;
-}
+  mountCharacterStage(stageSlot, {
+    type: 'woman', isChloe: true, hairHex: '#fde047', dressHex: '#ff2e93',
+    braHex: activeBra ? activeBra.color : '#ff85c0', eyeHex: '#0284c7', accent: activeBra ? activeBra.color : '#ff4da6'
+  }, 190);
 
-export function activeBoostText(extra) {
-  const now = Date.now(), parts = [];
-  if (state.prestige > 0) parts.push(`★P${state.prestige}`);
-  if (extra) parts.push(extra);
-  if (now < state.boosts.speedUntil) parts.push(`2×Spd ${Math.ceil((state.boosts.speedUntil - now) / 1000)}s`);
-  if (now < state.boosts.visUntil) parts.push(`Light ${Math.ceil((state.boosts.visUntil - now) / 1000)}s`);
-  return parts.join(' · ');
-}
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:4px;';
 
-export function stealFromPlayer(mineIdx, preferGold) {
-  if (preferGold && state.gold > 0) { const amt = Math.min(state.gold, 2 + mineIdx * 2); state.gold -= amt; saveState(); return `${amt}g`; }
-  let best = null, bestAmt = 0;
-  Object.keys(GEMS).forEach((q) => { if (state.gems[q] > bestAmt) { best = q; bestAmt = state.gems[q]; } });
-  if (!best) return null;
-  const amt = Math.min(bestAmt, 25 + mineIdx * 35); state.gems[best] -= amt; saveState(); return `${amt} ${GEMS[best].name}`;
-}
+  FRIENDS.forEach((f, idx) => {
+    const unlocked = rescued.includes(idx);
+    const equipped = state.equippedBra === idx;
+    const card = document.createElement('div');
+    card.style.cssText = `background:${equipped ? 'linear-gradient(180deg,#3b0764,#1e1b4b)' : '#131b2e'};border:2px solid ${equipped ? '#fde047' : unlocked ? f.color : '#24324d'};border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;`;
+    card.innerHTML = `
+      <div style="font-size:11px;font-weight:900;color:${unlocked ? f.color : '#64748b'};">#${idx + 1} · ${unlocked ? f.name : `Mine ${idx + 1} Boss`}</div>
+      ${braIconSvg(f.color, !unlocked)}
+      <div style="font-size:12px;font-weight:800;color:${unlocked ? '#fff' : '#64748b'};">${unlocked ? f.braName : '??? (Locked)'}</div>
+      <div style="font-size:10px;color:${unlocked ? '#00ff9d' : '#64748b'};">${f.perk}</div>
+    `;
 
-export function applyKnockoutPenalty() {
-  if (state.perks.vip) return false;
-  Object.keys(GEMS).forEach((q) => { state.gems[q] = Math.floor(state.gems[q] * 0.85); });
-  saveState(); return true;
+    const btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;gap:4px;width:100%;margin-top:4px;';
+    const eqBtn = document.createElement('button');
+    eqBtn.className = 'act-btn';
+    eqBtn.style.cssText = 'flex:1;padding:6px;font-size:11px;';
+    eqBtn.textContent = equipped ? 'Wearing ✓' : !unlocked ? 'Locked' : cdMs > 0 ? `⏳ ${Math.ceil(cdMs / 60000)}m` : 'Equip';
+    eqBtn.disabled = equipped || !unlocked || cdMs > 0;
+    eqBtn.addEventListener('click', () => {
+      if (equipBra(idx) === 'ok') { sfx.jackpot(); onHudUpdate(); renderTrophyWall(container, onHudUpdate); }
+    });
+    btnRow.appendChild(eqBtn);
+
+    if (unlocked) {
+      const repBtn = document.createElement('button');
+      repBtn.className = 'act-btn';
+      repBtn.style.cssText = 'padding:6px 8px;font-size:11px;background:#38bdf8;color:#031520;';
+      repBtn.textContent = '🎬';
+      repBtn.addEventListener('click', () => playRescueCutscene(idx));
+      btnRow.appendChild(repBtn);
+    }
+    card.appendChild(btnRow);
+    grid.appendChild(card);
+  });
+
+  container.appendChild(grid);
 }
