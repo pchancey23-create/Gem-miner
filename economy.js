@@ -1,4 +1,5 @@
 const SAVE_KEY = 'gem_miner_save_v1';
+export const DIAMOND_MINE_COOLDOWN_MS = 13 * 3600 * 1000; // 13 hours
 
 export const GEMS = {
   crude:    { name: 'Crude',    rate: 1000, color: '#cbd5e1' },
@@ -23,7 +24,16 @@ export const MINES = [
   { name: 'Quantum Core',  floors: 15, cost: 10000, mineMs: 5500, bossHp: 3800, rock: '#4a156e', vein: '#ff2cf5', yield: [2500, 3800], weights: [0,  0,  0,  4,  96] }
 ];
 
-// 7 Miner Skins — unlocked automatically by building & upgrading your Colony Island!
+export const DIAMOND_RIFT_MINE = {
+  name: '💎 Diamond Rift (13h)',
+  floors: 1,
+  mineMs: 1350,
+  bossHp: 300,
+  rock: '#0c4a6e',
+  vein: '#38bdf8',
+  isDiamondRift: true
+};
+
 export const MINERS = [
   { name: 'Rookie Prospector',  req: null,                       spd: 1.0,  gems: 1.0,  hp: 0,   vis: 0,   suit: '#2563eb', sleeve: '#dc2626', hat: '#facc15', aura: null },
   { name: 'Ironclad Excavator', req: { id: 'forge', lvl: 1 },    spd: 1.25, gems: 1.2,  hp: 25,  vis: 0.3, suit: '#64748b', sleeve: '#334155', hat: '#ff7b00', aura: null },
@@ -34,7 +44,6 @@ export const MINERS = [
   { name: 'Golden Shogun',      req: { id: 'citadel', lvl: 1 },  spd: 3.5,  gems: 3.5,  hp: 320, vis: 2.8, suit: '#b45309', sleeve: '#1e1b4b', hat: '#fde047', aura: 'rgba(253,224,71,0.48)' }
 ];
 
-// 20 3D Anime Colony Island Buildings
 export const COLONY_BUILDINGS = [
   { id: 'camp',       name: 'Campfire & Tents',   cat: 'Housing',   cost: 2000,   pos: [-3.8, -1.8], gpm: 4,   pop: 6,  spd: 0,    sell: 0,    hp: 10, gem: 0,    perk: '+10 Max HP/lv · Starter Colony', desc: 'Warm starter camp for your first colonists' },
   { id: 'lumber',     name: 'Lumber Mill',        cat: 'Industry',  cost: 2400,   pos: [-5.4,  1.2], gpm: 5,   pop: 5,  spd: 0.06, sell: 0,    hp: 10, gem: 0,    perk: '+1 Boots Lv/lv · Lv2 Emerald Skin', desc: 'Upgrades Boots speed & unlocks Emerald Ranger at Lv 2' },
@@ -58,7 +67,6 @@ export const COLONY_BUILDINGS = [
   { id: 'citadel',    name: 'Pagoda Citadel',     cat: 'Landmark',  cost: 130000, pos: [ 0.0, -0.4], gpm: 210, pop: 90, spd: 0.24, sell: 0.28, hp: 80, gem: 0.28, perk: 'Lv1 Golden Shogun Skin · Massive Buffs', desc: 'Ultimate golden castle unlocking the Shogun Skin!' }
 ];
 
-// 8 Super-Powerful Mythic Buildings on Island #2 (Celestial Dragon Isle) — DIAMONDS ONLY + EPIC ACHIEVEMENTS!
 export const MYTHIC_BUILDINGS = [
   { id: 'm_dragon',   name: '🐉 Dragon Slayer Citadel', diaCost: 250, pos: [-4.8, -2.6], stat: 'enemiesSlain', target: 10001,    achLabel: 'Slay 10,001 Monsters',         perk: '+200% Combat DPS & +100% Boss Gold per lv!' },
   { id: 'm_breaker',  name: '🌋 World-Breaker Core',    diaCost: 300, pos: [ 4.8, -2.6], stat: 'rocksMined',   target: 50000,    achLabel: 'Mine 50,000 Rocks',            perk: '+150% Mine Speed & 2× Motherlode Spawns!' },
@@ -70,7 +78,6 @@ export const MYTHIC_BUILDINGS = [
   { id: 'm_shogun',   name: '⛩️ Celestial Shogun Keep', diaCost: 600, pos: [ 0.0,  0.0], stat: 'goldEarned',   target: 10000000, achLabel: 'Earn 10,000,000 Lifetime Gold',perk: '3× Sell Gold, +100% All Stats & +1,500g/m!' }
 ];
 
-// 10 Fun Laboratory Research Projects (cost Gold OR 1% in Diamonds!)
 export const RESEARCH_TECHS = [
   { id: 'carbide',    labLv: 1, cost: 1500,  name: '🔩 Carbide Drill Tips',     desc: '+25% Mining Speed in all mines' },
   { id: 'sonar',      labLv: 1, cost: 2000,  name: '📡 Seismic Ore Sonar',      desc: 'Live compass arrow in the mine pointing to nearest Ore/Key' },
@@ -120,6 +127,7 @@ const DEFAULT_STATE = {
   research: [],
   lastColonyCollect: Date.now(),
   lastDiamondCollect: Date.now(),
+  lastDiamondMineAt: 0,
   boosts: { speedUntil: 0, visUntil: 0 },
   prestige: 0,
   perks: { starter: false, vip: false, drone: false },
@@ -137,6 +145,7 @@ function loadState() {
       ...structuredClone(DEFAULT_STATE),
       ...raw,
       diamonds: typeof raw.diamonds === 'number' ? raw.diamonds : 0,
+      lastDiamondMineAt: typeof raw.lastDiamondMineAt === 'number' ? raw.lastDiamondMineAt : 0,
       gems: { ...DEFAULT_STATE.gems, ...(raw.gems || {}) },
       upgrades: { ...DEFAULT_STATE.upgrades, ...(raw.upgrades || {}) },
       boosts: { ...DEFAULT_STATE.boosts, ...(raw.boosts || {}) },
@@ -174,6 +183,34 @@ export function hasResearch(id) { return state.research.includes(id); }
 export function nextUnlockIndex() { return Math.max(...state.unlockedMines) + 1; }
 export function prestigeMult() { return 1 + state.prestige * 0.25; }
 
+export function diamondMineCooldownRemaining() {
+  return Math.max(0, (state.lastDiamondMineAt + DIAMOND_MINE_COOLDOWN_MS) - Date.now());
+}
+export function canEnterDiamondMine() {
+  return diamondMineCooldownRemaining() <= 0;
+}
+export function startDiamondMineRun() {
+  if (!canEnterDiamondMine()) return false;
+  state.lastDiamondMineAt = Date.now();
+  saveState();
+  return true;
+}
+export function rollDiamondRiftDrop(tileType) {
+  state.stats.rocksMined++;
+  let dia = 0;
+  if (tileType === 3) {
+    state.stats.motherlodes++;
+    dia = Math.random() < 0.45 ? 2 : 1;
+  } else if (tileType === 2) {
+    dia = Math.random() < 0.55 ? 1 : 0;
+  } else {
+    dia = Math.random() < 0.25 ? 1 : 0;
+  }
+  if (dia > 0) state.diamonds += dia;
+  saveState();
+  return dia;
+}
+
 export function isMinerUnlocked(idx) {
   const m = MINERS[idx];
   if (!m) return false;
@@ -202,7 +239,6 @@ export function getEquipLevels() {
   };
 }
 
-// --- Mythic Island (Diamond-Only + Epic Achievements) ---
 export function isMythicUnlocked(b) {
   return (state.stats[b.stat] || 0) >= b.target;
 }
@@ -269,7 +305,6 @@ export function collectMythicDiamonds() {
   return amt;
 }
 
-// Tavern & Izakaya (+10%/lv) + Imperial Golden Spire (+50%/lv) Casino Luck!
 export function getCasinoLuck() {
   const saloonLv = state.colony.saloon || 0;
   const myth = getMythicSummary();
@@ -461,7 +496,7 @@ export function doPrestige() {
   return true;
 }
 
-export function getStats() {
+export function getStats(inDiamondRift = false) {
   const now = Date.now();
   const miner = activeMiner();
   const col = getColonySummary();
@@ -474,11 +509,14 @@ export function getStats() {
   const resDps = (hasResearch('plasma') ? 1.35 : 1) * (hasResearch('overdrive') ? 1.4 : 1);
   const resMove = (hasResearch('exoboots') ? 1.3 : 1) * myth.moveSpdMult;
 
+  const baseMineMs = inDiamondRift ? DIAMOND_RIFT_MINE.mineMs : MINES[state.currentMine].mineMs;
   const pickPower = (1 + eq.pick * 0.4) * spdMult * droneSpd * miner.spd * (1 + col.spd) * resSpd * myth.mineSpdMult;
+  const moveSpeed = Math.min(6.5, 1.25 * (1 + eq.boots * 0.18) * Math.sqrt(miner.spd) * resMove * (spdMult > 1 ? 1.45 : 1));
+
   return {
-    mineTimeMs: Math.max(50, Math.round(MINES[state.currentMine].mineMs / pickPower)),
+    mineTimeMs: Math.max(55, Math.round(baseMineMs / pickPower)),
     bossDps: 28 * pickPower * resDps * myth.dpsMult,
-    moveDelayMs: Math.max(65, Math.round(480 / ((1 + eq.boots * 0.3) * spdMult * Math.sqrt(miner.spd) * resMove))),
+    moveSpeed,
     visRadius: 2.8 + eq.helmet * 1.2 + visBonus,
     maxHp: 50 + (eq.pick + eq.boots + eq.helmet) * 15 + miner.hp + col.hp + myth.hpBonus,
     regenPerSec: col.regenPerSec,
